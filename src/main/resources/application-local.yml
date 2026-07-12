@@ -1,3 +1,11 @@
+spring:
+  datasource:
+    url: jdbc:postgresql://db:5432/backend
+    username: backend
+    password: backend
+  jpa:
+    show-sql: true
+
 logging:
   level:
     com.example.backend: DEBUG

@@ -364,9 +364,13 @@ Flyway によるマイグレーションファイルを配置します。
 db
 └── migration
     ├── V1__create_users.sql
-    ├── V2__create_contents.sql
-    ├── V3__create_rankings.sql
-    └── V4__create_favorites.sql
+    ├── V2__create_categories.sql
+    ├── V3__create_contents.sql
+    ├── V4__create_favorites.sql
+    ├── V5__create_refresh_tokens.sql
+    ├── V6__create_scores.sql
+    ├── V7__create_play_histories.sql
+    └── V8__create_recommended_contents.sql
 ```
 
 ---

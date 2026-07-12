@@ -15,6 +15,7 @@ erDiagram
 
     CATEGORIES {
         uuid id PK
+        string slug
         string name
         string description
         datetime created_at
