@@ -1,0 +1,15 @@
+services:
+  app:
+    build:
+      context: .
+      target: development
+    ports:
+      - "8080:8080"
+    volumes:
+      - .:/app
+      - gradle-cache:/root/.gradle
+    environment:
+      - SPRING_PROFILES_ACTIVE=local
+
+volumes:
+  gradle-cache:
