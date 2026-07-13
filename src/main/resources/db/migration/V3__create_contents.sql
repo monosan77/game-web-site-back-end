@@ -4,7 +4,6 @@ CREATE TABLE contents (
     slug VARCHAR(100) NOT NULL,
     type VARCHAR(10) NOT NULL,
     title VARCHAR(200) NOT NULL,
-    description VARCHAR(2000),
     thumbnail_url VARCHAR(500),
     play_count INTEGER NOT NULL DEFAULT 0,
     favorite_count INTEGER NOT NULL DEFAULT 0,

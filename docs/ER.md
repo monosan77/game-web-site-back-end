@@ -28,7 +28,6 @@ erDiagram
         string slug
         string type
         string title
-        string description
         string thumbnail_url
         int play_count
         int favorite_count

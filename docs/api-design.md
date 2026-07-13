@@ -342,7 +342,6 @@ GET /contents?keyword=2048
   "slug": "2048",
   "type": "GAME",
   "title": "2048",
-  "description": "...",
   "thumbnailUrl": "...",
   "playCount": 10234,
   "favoriteCount": 853,
