@@ -4,6 +4,10 @@ spring:
     username: ${DB_USERNAME}
     password: ${DB_PASSWORD}
 
+jwt:
+  secret: ${JWT_SECRET}
+  cookie-secure: true
+
 logging:
   level:
     com.example.backend: INFO
