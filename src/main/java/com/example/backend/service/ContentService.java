@@ -1,14 +1,19 @@
 package com.example.backend.service;
 
+import com.example.backend.dto.response.ContentDetailResponse;
 import com.example.backend.dto.response.ContentListResponse;
 import com.example.backend.dto.response.ContentResponse;
 import com.example.backend.dto.response.PaginationResponse;
 import com.example.backend.entity.Content;
 import com.example.backend.enums.ContentType;
+import com.example.backend.exception.BusinessException;
+import com.example.backend.exception.ErrorCode;
 import com.example.backend.mapper.ContentMapper;
 import com.example.backend.repository.ContentRepository;
 import com.example.backend.repository.ContentSpecifications;
+import com.example.backend.repository.FavoriteRepository;
 import com.example.backend.repository.RecommendedContentRepository;
+import com.example.backend.repository.ScoreRepository;
 import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.UUID;
@@ -27,6 +32,8 @@ public class ContentService {
 
     private final ContentRepository contentRepository;
     private final RecommendedContentRepository recommendedContentRepository;
+    private final FavoriteRepository favoriteRepository;
+    private final ScoreRepository scoreRepository;
     private final ContentMapper contentMapper;
 
     @Transactional(readOnly = true)
@@ -57,6 +64,26 @@ public class ContentService {
 
         PaginationResponse pagination = new PaginationResponse(page, size, result.getTotalElements(), result.getTotalPages());
         return new ContentListResponse(contents, pagination);
+    }
+
+    @Transactional(readOnly = true)
+    public ContentDetailResponse getContentDetail(String slug, UUID userId) {
+        Content content = contentRepository.findBySlug(slug)
+                .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND));
+
+        boolean isFavorite = false;
+        Integer myBestScore = null;
+        Integer myRank = null;
+
+        if (userId != null) {
+            isFavorite = favoriteRepository.existsByUserIdAndContentId(userId, content.getId());
+            myBestScore = scoreRepository.findBestScore(userId, content.getId()).orElse(null);
+            if (myBestScore != null) {
+                myRank = (int) scoreRepository.countUsersWithBetterScore(content.getId(), myBestScore) + 1;
+            }
+        }
+
+        return contentMapper.toDetailResponse(content, isFavorite, myBestScore, myRank);
     }
 
     private Sort resolveSort(String sort) {

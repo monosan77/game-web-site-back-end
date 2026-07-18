@@ -1,10 +1,15 @@
 package com.example.backend.controller;
 
+import com.example.backend.dto.response.ContentDetailResponse;
 import com.example.backend.dto.response.ContentListResponse;
 import com.example.backend.enums.ContentType;
+import com.example.backend.security.UserPrincipal;
 import com.example.backend.service.ContentService;
+import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -27,5 +32,14 @@ public class ContentController {
             @RequestParam(defaultValue = "20") int size
     ) {
         return contentService.getContents(type, category, keyword, sort, recommend, page, size);
+    }
+
+    @GetMapping("/{slug}")
+    public ContentDetailResponse getContent(
+            @PathVariable String slug,
+            @AuthenticationPrincipal UserPrincipal principal
+    ) {
+        UUID userId = principal != null ? principal.getId() : null;
+        return contentService.getContentDetail(slug, userId);
     }
 }

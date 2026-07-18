@@ -1,6 +1,8 @@
 package com.example.backend.mapper;
 
+import com.example.backend.dto.response.ContentDetailResponse;
 import com.example.backend.dto.response.ContentResponse;
+import com.example.backend.dto.response.FavoriteResponse;
 import com.example.backend.entity.Content;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
@@ -10,4 +12,11 @@ public interface ContentMapper {
 
     @Mapping(target = "recommended", source = "recommended")
     ContentResponse toResponse(Content content, boolean recommended);
+
+    @Mapping(target = "isFavorite", source = "isFavorite")
+    @Mapping(target = "myBestScore", source = "myBestScore")
+    @Mapping(target = "myRank", source = "myRank")
+    ContentDetailResponse toDetailResponse(Content content, boolean isFavorite, Integer myBestScore, Integer myRank);
+
+    FavoriteResponse toFavoriteResponse(Content content);
 }
