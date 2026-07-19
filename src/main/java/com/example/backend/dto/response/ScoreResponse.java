@@ -1,0 +1,4 @@
+package com.example.backend.dto.response;
+
+public record ScoreResponse(int rank) {
+}

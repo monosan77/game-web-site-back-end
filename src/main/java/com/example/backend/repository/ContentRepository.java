@@ -20,4 +20,8 @@ public interface ContentRepository extends JpaRepository<Content, UUID>, JpaSpec
     @Modifying
     @Query("UPDATE Content c SET c.favoriteCount = c.favoriteCount - 1 WHERE c.id = :contentId")
     void decrementFavoriteCount(@Param("contentId") UUID contentId);
+
+    @Modifying
+    @Query("UPDATE Content c SET c.playCount = c.playCount + 1 WHERE c.id = :contentId")
+    void incrementPlayCount(@Param("contentId") UUID contentId);
 }
