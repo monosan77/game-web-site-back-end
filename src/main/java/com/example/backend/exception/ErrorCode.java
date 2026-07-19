@@ -9,6 +9,7 @@ public enum ErrorCode {
     UNAUTHORIZED(HttpStatus.UNAUTHORIZED, "認証が必要です"),
     FORBIDDEN(HttpStatus.FORBIDDEN, "権限がありません"),
     EMAIL_ALREADY_EXISTS(HttpStatus.CONFLICT, "このメールアドレスは既に登録されています"),
+    ALREADY_EXISTS(HttpStatus.CONFLICT, "既に登録されています"),
     INTERNAL_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "サーバー内部でエラーが発生しました");
 
     private final HttpStatus status;
