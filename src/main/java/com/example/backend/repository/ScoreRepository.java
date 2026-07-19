@@ -1,6 +1,7 @@
 package com.example.backend.repository;
 
 import com.example.backend.entity.Score;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -22,4 +23,25 @@ public interface ScoreRepository extends JpaRepository<Score, UUID> {
             WHERE t.best_score > :score
             """, nativeQuery = true)
     long countUsersWithBetterScore(@Param("contentId") UUID contentId, @Param("score") int score);
+
+    @Query(value = """
+            SELECT u.nickname AS nickname, u.icon_url AS iconUrl, best.best_score AS bestScore
+            FROM (
+                SELECT user_id, MAX(score) AS best_score
+                FROM scores
+                WHERE content_id = :contentId
+                GROUP BY user_id
+            ) best
+            JOIN users u ON u.id = best.user_id
+            ORDER BY best.best_score DESC
+            LIMIT :limit OFFSET :offset
+            """, nativeQuery = true)
+    List<RankingEntryProjection> findRanking(
+            @Param("contentId") UUID contentId,
+            @Param("limit") int limit,
+            @Param("offset") int offset
+    );
+
+    @Query(value = "SELECT COUNT(DISTINCT user_id) FROM scores WHERE content_id = :contentId", nativeQuery = true)
+    long countDistinctUsers(@Param("contentId") UUID contentId);
 }

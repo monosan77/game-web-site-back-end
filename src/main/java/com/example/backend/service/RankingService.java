@@ -1,5 +1,8 @@
 package com.example.backend.service;
 
+import com.example.backend.dto.response.PaginationResponse;
+import com.example.backend.dto.response.RankingListResponse;
+import com.example.backend.dto.response.RankingResponse;
 import com.example.backend.dto.response.ScoreResponse;
 import com.example.backend.entity.Content;
 import com.example.backend.entity.PlayHistory;
@@ -10,8 +13,11 @@ import com.example.backend.exception.BusinessException;
 import com.example.backend.exception.ErrorCode;
 import com.example.backend.repository.ContentRepository;
 import com.example.backend.repository.PlayHistoryRepository;
+import com.example.backend.repository.RankingEntryProjection;
 import com.example.backend.repository.ScoreRepository;
 import com.example.backend.repository.UserRepository;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -52,5 +58,25 @@ public class RankingService {
         int rank = (int) scoreRepository.countUsersWithBetterScore(content.getId(), bestScore) + 1;
 
         return new ScoreResponse(rank);
+    }
+
+    @Transactional(readOnly = true)
+    public RankingListResponse getRanking(String slug, int page, int size) {
+        Content content = contentRepository.findBySlug(slug)
+                .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND));
+
+        int offset = Math.max(page - 1, 0) * size;
+        List<RankingEntryProjection> entries = scoreRepository.findRanking(content.getId(), size, offset);
+        long totalCount = scoreRepository.countDistinctUsers(content.getId());
+        int totalPages = (int) Math.ceil((double) totalCount / size);
+
+        List<RankingResponse> rankings = new ArrayList<>();
+        int rank = offset + 1;
+        for (RankingEntryProjection entry : entries) {
+            rankings.add(new RankingResponse(rank++, entry.getBestScore(), entry.getNickname(), entry.getIconUrl()));
+        }
+
+        PaginationResponse pagination = new PaginationResponse(page, size, totalCount, totalPages);
+        return new RankingListResponse(rankings, pagination);
     }
 }
