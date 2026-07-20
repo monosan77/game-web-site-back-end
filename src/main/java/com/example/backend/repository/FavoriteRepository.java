@@ -1,6 +1,7 @@
 package com.example.backend.repository;
 
 import com.example.backend.entity.Favorite;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.domain.Page;
@@ -14,4 +15,6 @@ public interface FavoriteRepository extends JpaRepository<Favorite, UUID> {
     boolean existsByUserIdAndContentId(UUID userId, UUID contentId);
 
     Page<Favorite> findByUserId(UUID userId, Pageable pageable);
+
+    List<Favorite> findByUserIdOrderByCreatedAtDesc(UUID userId);
 }

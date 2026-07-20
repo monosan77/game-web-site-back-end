@@ -44,4 +44,7 @@ public interface ScoreRepository extends JpaRepository<Score, UUID> {
 
     @Query(value = "SELECT COUNT(DISTINCT user_id) FROM scores WHERE content_id = :contentId", nativeQuery = true)
     long countDistinctUsers(@Param("contentId") UUID contentId);
+
+    @Query("SELECT s.content.id AS contentId, MAX(s.score) AS bestScore FROM Score s WHERE s.user.id = :userId GROUP BY s.content.id")
+    List<UserBestScoreProjection> findBestScoresByUser(@Param("userId") UUID userId);
 }
