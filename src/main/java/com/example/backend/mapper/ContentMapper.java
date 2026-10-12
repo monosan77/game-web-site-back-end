@@ -8,7 +8,7 @@ import com.example.backend.entity.Content;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 
-@Mapper(componentModel = "spring", uses = CategoryMapper.class)
+@Mapper(componentModel = "spring", uses = {CategoryMapper.class, TagMapper.class})
 public interface ContentMapper {
 
     @Mapping(target = "recommended", source = "recommended")

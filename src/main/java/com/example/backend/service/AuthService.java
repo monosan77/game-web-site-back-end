@@ -12,10 +12,11 @@ import com.example.backend.exception.ErrorCode;
 import com.example.backend.mapper.UserMapper;
 import com.example.backend.repository.RefreshTokenRepository;
 import com.example.backend.repository.UserRepository;
+import com.example.backend.security.AuthCookies;
+import com.example.backend.security.CookieUtils;
 import com.example.backend.security.JwtProperties;
 import com.example.backend.security.JwtProvider;
 import com.example.backend.security.UserPrincipal;
-import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.nio.charset.StandardCharsets;
@@ -24,11 +25,8 @@ import java.security.NoSuchAlgorithmException;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.OffsetDateTime;
-import java.util.Arrays;
 import java.util.HexFormat;
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.ResponseCookie;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -37,9 +35,10 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class AuthService {
 
-    private static final String ACCESS_TOKEN_COOKIE = "accessToken";
-    private static final String REFRESH_TOKEN_COOKIE = "refreshToken";
     private static final String INVALID_CREDENTIALS_MESSAGE = "メールアドレスまたはパスワードが正しくありません";
+    // users.nickname / users.icon_url のカラム長
+    private static final int NICKNAME_MAX_LENGTH = 50;
+    private static final int ICON_URL_MAX_LENGTH = 500;
 
     private final UserRepository userRepository;
     private final RefreshTokenRepository refreshTokenRepository;
@@ -74,10 +73,27 @@ public class AuthService {
         return issueTokens(user, response);
     }
 
+    /**
+     * Googleログイン。emailが一致するユーザーが存在すればprovider に関わらずそのユーザーとしてログインし、
+     * 存在しなければ provider=GOOGLE で作成する。既存ユーザーのプロフィールは上書きしない。
+     */
+    @Transactional
+    public AuthResponse loginWithGoogle(String email, String name, String pictureUrl, HttpServletResponse response) {
+        User user = userRepository.findByEmail(email)
+                .orElseGet(() -> userRepository.save(User.builder()
+                        .email(email)
+                        .provider(AuthProvider.GOOGLE)
+                        .nickname(googleNickname(name, email))
+                        .iconUrl(pictureUrl != null && pictureUrl.length() <= ICON_URL_MAX_LENGTH ? pictureUrl : null)
+                        .build()));
+
+        return issueTokens(user, response);
+    }
+
     @Transactional
     public AuthResponse refresh(HttpServletRequest request, HttpServletResponse response) {
-        String token = extractCookie(request, REFRESH_TOKEN_COOKIE);
-        if (token == null || !jwtProvider.isValid(token)) {
+        String token = CookieUtils.get(request, AuthCookies.REFRESH_TOKEN).orElse(null);
+        if (token == null || !jwtProvider.isValidRefreshToken(token)) {
             throw new BusinessException(ErrorCode.UNAUTHORIZED);
         }
 
@@ -97,12 +113,11 @@ public class AuthService {
 
     @Transactional
     public void logout(HttpServletRequest request, HttpServletResponse response) {
-        String token = extractCookie(request, REFRESH_TOKEN_COOKIE);
-        if (token != null) {
-            refreshTokenRepository.findByTokenHash(hash(token)).ifPresent(refreshTokenRepository::delete);
-        }
-        clearCookie(response, ACCESS_TOKEN_COOKIE);
-        clearCookie(response, REFRESH_TOKEN_COOKIE);
+        CookieUtils.get(request, AuthCookies.REFRESH_TOKEN)
+                .flatMap(token -> refreshTokenRepository.findByTokenHash(hash(token)))
+                .ifPresent(refreshTokenRepository::delete);
+        CookieUtils.delete(response, AuthCookies.ACCESS_TOKEN, jwtProperties.cookieSecure());
+        CookieUtils.delete(response, AuthCookies.REFRESH_TOKEN, jwtProperties.cookieSecure());
     }
 
     public UserResponse getMe(UserPrincipal principal) {
@@ -120,44 +135,21 @@ public class AuthService {
                 .expiresAt(expiresAt)
                 .build());
 
-        addCookie(response, ACCESS_TOKEN_COOKIE, accessToken, jwtProperties.accessTokenExpiration() / 1000);
-        addCookie(response, REFRESH_TOKEN_COOKIE, refreshToken, jwtProperties.refreshTokenExpiration() / 1000);
+        CookieUtils.add(response, AuthCookies.ACCESS_TOKEN, accessToken,
+                jwtProperties.accessTokenExpiration() / 1000, jwtProperties.cookieSecure());
+        CookieUtils.add(response, AuthCookies.REFRESH_TOKEN, refreshToken,
+                jwtProperties.refreshTokenExpiration() / 1000, jwtProperties.cookieSecure());
 
         return new AuthResponse(Instant.now().plusMillis(jwtProperties.accessTokenExpiration()));
     }
 
-    private void addCookie(HttpServletResponse response, String name, String value, long maxAgeSeconds) {
-        ResponseCookie cookie = ResponseCookie.from(name, value)
-                .httpOnly(true)
-                .secure(jwtProperties.cookieSecure())
-                .sameSite("Lax")
-                .path("/")
-                .maxAge(maxAgeSeconds)
-                .build();
-        response.addHeader(HttpHeaders.SET_COOKIE, cookie.toString());
-    }
-
-    private void clearCookie(HttpServletResponse response, String name) {
-        ResponseCookie cookie = ResponseCookie.from(name, "")
-                .httpOnly(true)
-                .secure(jwtProperties.cookieSecure())
-                .sameSite("Lax")
-                .path("/")
-                .maxAge(0)
-                .build();
-        response.addHeader(HttpHeaders.SET_COOKIE, cookie.toString());
-    }
-
-    private String extractCookie(HttpServletRequest request, String name) {
-        Cookie[] cookies = request.getCookies();
-        if (cookies == null) {
-            return null;
-        }
-        return Arrays.stream(cookies)
-                .filter(cookie -> name.equals(cookie.getName()))
-                .map(Cookie::getValue)
-                .findFirst()
-                .orElse(null);
+    private String googleNickname(String name, String email) {
+        String nickname = (name == null || name.isBlank()) ? email.substring(0, email.indexOf('@')) : name.strip();
+        // サロゲートペアを分断しないよう、コードポイント単位で切り詰める
+        return nickname.codePoints()
+                .limit(NICKNAME_MAX_LENGTH)
+                .collect(StringBuilder::new, StringBuilder::appendCodePoint, StringBuilder::append)
+                .toString();
     }
 
     private String hash(String value) {

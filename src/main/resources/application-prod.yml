@@ -4,6 +4,9 @@ spring:
     username: ${DB_USERNAME}
     password: ${DB_PASSWORD}
 
+frontend:
+  base-url: ${FRONTEND_BASE_URL}
+
 jwt:
   secret: ${JWT_SECRET}
   cookie-secure: true

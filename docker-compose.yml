@@ -10,6 +10,10 @@ services:
       - gradle-cache:/root/.gradle
     environment:
       - SPRING_PROFILES_ACTIVE=local
+    # GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET などの秘匿値（.env.example 参照）
+    env_file:
+      - path: .env
+        required: false
     depends_on:
       db:
         condition: service_healthy

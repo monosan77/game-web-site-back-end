@@ -9,6 +9,16 @@ spring:
       ddl-auto: validate
   flyway:
     enabled: true
+  security:
+    oauth2:
+      client:
+        registration:
+          google:
+            client-id: ${GOOGLE_CLIENT_ID}
+            client-secret: ${GOOGLE_CLIENT_SECRET}
+            scope: openid,profile,email
+            # ブラウザは front-end と同一オリジンで通信するため、コールバックも front-end 経由（rewrites）で受ける
+            redirect-uri: "${frontend.base-url}/api/v1/login/oauth2/code/{registrationId}"
 
 server:
   port: 8080

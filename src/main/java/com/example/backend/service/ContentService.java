@@ -50,7 +50,7 @@ public class ContentService {
 
         Specification<Content> spec = Specification.where(ContentSpecifications.hasType(type))
                 .and(ContentSpecifications.hasCategorySlug(category))
-                .and(ContentSpecifications.titleContains(keyword));
+                .and(ContentSpecifications.keywordMatches(keyword));
         if (Boolean.TRUE.equals(recommend)) {
             spec = spec.and(ContentSpecifications.idIn(activeRecommendedIds));
         }

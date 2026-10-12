@@ -1,6 +1,8 @@
 package com.example.backend.dto.response;
 
 import com.example.backend.enums.ContentType;
+import java.time.OffsetDateTime;
+import java.util.List;
 import java.util.UUID;
 
 public record ContentDetailResponse(
@@ -8,10 +10,13 @@ public record ContentDetailResponse(
         String slug,
         ContentType type,
         String title,
+        String description,
         String thumbnailUrl,
         CategoryResponse category,
+        List<TagResponse> tags,
         Integer playCount,
         Integer favoriteCount,
+        OffsetDateTime createdAt,
         boolean isFavorite,
         Integer myBestScore,
         Integer myRank

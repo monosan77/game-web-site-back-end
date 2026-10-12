@@ -5,6 +5,20 @@ spring:
     password: backend
   jpa:
     show-sql: true
+  flyway:
+    # local のみ開発用シードデータ（db/seed/local）も読み込む
+    locations: classpath:db/migration,classpath:db/seed/local
+  security:
+    oauth2:
+      client:
+        registration:
+          google:
+            # 実際の値は .env（docker-compose が読み込む）で設定する。未設定でも起動できるようダミー値を置く
+            client-id: ${GOOGLE_CLIENT_ID:local-dummy-client-id}
+            client-secret: ${GOOGLE_CLIENT_SECRET:local-dummy-client-secret}
+
+frontend:
+  base-url: http://localhost:3000
 
 jwt:
   secret: local-dev-only-secret-key-please-change-me-0123456789
