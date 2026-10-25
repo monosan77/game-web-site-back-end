@@ -57,6 +57,9 @@ public class Content {
     @Column(columnDefinition = "TEXT")
     private String description;
 
+    @Column(name = "how_to_play", columnDefinition = "TEXT")
+    private String howToPlay;
+
     @ManyToMany(fetch = FetchType.LAZY)
     @JoinTable(
             name = "content_tags",

@@ -11,6 +11,7 @@ public record ContentDetailResponse(
         ContentType type,
         String title,
         String description,
+        String howToPlay,
         String thumbnailUrl,
         CategoryResponse category,
         List<TagResponse> tags,
