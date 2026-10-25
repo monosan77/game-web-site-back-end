@@ -8,8 +8,8 @@ public record ProfileResponse(
         String nickname,
         String iconUrl,
         String bio,
-        List<ContentSummaryResponse> favoriteGames,
-        List<ContentSummaryResponse> recentlyPlayedGames,
+        List<ContentResponse> favoriteGames,
+        List<ContentResponse> recentlyPlayedGames,
         List<MyRankingResponse> myRankings
 ) {
 }

@@ -1,4 +1,4 @@
 package com.example.backend.dto.response;
 
-public record MyRankingResponse(ContentSummaryResponse content, int bestScore, int rank) {
+public record MyRankingResponse(ContentResponse content, int bestScore, int rank) {
 }

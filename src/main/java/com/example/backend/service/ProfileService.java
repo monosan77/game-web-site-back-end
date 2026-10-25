@@ -1,7 +1,7 @@
 package com.example.backend.service;
 
 import com.example.backend.dto.request.ProfileUpdateRequest;
-import com.example.backend.dto.response.ContentSummaryResponse;
+import com.example.backend.dto.response.ContentResponse;
 import com.example.backend.dto.response.MyRankingResponse;
 import com.example.backend.dto.response.ProfileResponse;
 import com.example.backend.entity.Content;
@@ -12,12 +12,16 @@ import com.example.backend.mapper.ContentMapper;
 import com.example.backend.repository.ContentRepository;
 import com.example.backend.repository.FavoriteRepository;
 import com.example.backend.repository.PlayHistoryRepository;
+import com.example.backend.repository.RecommendedContentRepository;
 import com.example.backend.repository.ScoreRepository;
 import com.example.backend.repository.UserBestScoreProjection;
 import com.example.backend.repository.UserRepository;
+import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -32,6 +36,7 @@ public class ProfileService {
     private final PlayHistoryRepository playHistoryRepository;
     private final ScoreRepository scoreRepository;
     private final ContentRepository contentRepository;
+    private final RecommendedContentRepository recommendedContentRepository;
     private final ContentMapper contentMapper;
 
     @Transactional(readOnly = true)
@@ -39,12 +44,17 @@ public class ProfileService {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND));
 
-        List<ContentSummaryResponse> favoriteGames = favoriteRepository.findByUserIdOrderByCreatedAtDesc(userId).stream()
-                .map(favorite -> contentMapper.toSummaryResponse(favorite.getContent()))
+        // 一覧（GET /contents）と同じカードで表示するため、同じ形式（おすすめ判定込み）で返す
+        Set<UUID> activeRecommendedIds = Set.copyOf(recommendedContentRepository.findActiveContentIds(OffsetDateTime.now()));
+        Function<Content, ContentResponse> toResponse =
+                content -> contentMapper.toResponse(content, activeRecommendedIds.contains(content.getId()));
+
+        List<ContentResponse> favoriteGames = favoriteRepository.findByUserIdOrderByCreatedAtDesc(userId).stream()
+                .map(favorite -> toResponse.apply(favorite.getContent()))
                 .toList();
 
-        List<ContentSummaryResponse> recentlyPlayedGames = playHistoryRepository.findDistinctContentsByUserId(userId).stream()
-                .map(contentMapper::toSummaryResponse)
+        List<ContentResponse> recentlyPlayedGames = playHistoryRepository.findDistinctContentsByUserId(userId).stream()
+                .map(toResponse)
                 .toList();
 
         List<UserBestScoreProjection> bestScores = scoreRepository.findBestScoresByUser(userId);
@@ -58,7 +68,7 @@ public class ProfileService {
                     int rank = (int) scoreRepository.countUsersWithBetterScore(
                             bestScore.getContentId(), bestScore.getBestScore()) + 1;
                     Content content = contentMap.get(bestScore.getContentId());
-                    return new MyRankingResponse(contentMapper.toSummaryResponse(content), bestScore.getBestScore(), rank);
+                    return new MyRankingResponse(toResponse.apply(content), bestScore.getBestScore(), rank);
                 })
                 .toList();
 
@@ -78,9 +88,9 @@ public class ProfileService {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND));
 
-        user.setNickname(request.nickname());
-        user.setIconUrl(request.iconUrl());
-        user.setBio(request.bio());
+        user.setNickname(request.nickname().strip());
+        // 空文字は未設定（null）として保存する
+        user.setBio(request.bio() == null || request.bio().isBlank() ? null : request.bio().strip());
         userRepository.save(user);
     }
 }
