@@ -356,21 +356,26 @@ util
 
 ## db/migration
 
-Flyway によるマイグレーションファイルを配置します。
+Flyway によるマイグレーションファイルを配置します。テーブルの形（スキーマ）と、ゲーム・ツールのデータで置き方を分けています。
 
-### 例
+- **スキーマの変更**: バージョン付きのマイグレーション（`V<番号>__*.sql`）。適用済みのファイルは書き換えず、変更は新しい番号のファイルで行います。**次の番号は V60 から**（下記の整理で、開発用 DB は V59 まで適用済みのため）
+- **ゲーム・ツールのデータ**（登録・説明・遊び方・サムネイル・タグ）: 繰り返し実行マイグレーション `R__contents.sql` に「今の正しい内容」を書きます。足す・直すときはこのファイルを書き換えます（中身が変わると次の起動で1回実行されます）。行を消すときは DELETE を書き足します
+
+以前はゲーム・ツールのデータも V12〜V59 のマイグレーションで1件ずつ足していましたが、本番公開前の 2026-10-31 に `R__contents.sql` にまとめて消しました。開発用 DB には消したファイルの適用記録が残るので、`application-local.yml` で `ignore-migration-patterns: "*:missing"` を指定しています（本番は空の DB から始めるため不要）。
+
+開発用のデータは `db/seed/local/`（local プロファイルのときだけ読み込む）に置きます。
 
 ```text
 db
-└── migration
-    ├── V1__create_users.sql
-    ├── V2__create_categories.sql
-    ├── V3__create_contents.sql
-    ├── V4__create_favorites.sql
-    ├── V5__create_refresh_tokens.sql
-    ├── V6__create_scores.sql
-    ├── V7__create_play_histories.sql
-    └── V8__create_recommended_contents.sql
+├── migration
+│   ├── V1__create_users.sql
+│   ├── ...
+│   ├── V11__create_tags.sql
+│   ├── V22__add_how_to_play_to_contents.sql
+│   └── R__contents.sql
+└── seed
+    └── local
+        └── R__seed_local_contents.sql
 ```
 
 ---

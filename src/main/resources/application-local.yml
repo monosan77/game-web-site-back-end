@@ -8,6 +8,10 @@ spring:
   flyway:
     # local のみ開発用シードデータ（db/seed/local）も読み込む
     locations: classpath:db/migration,classpath:db/seed/local
+    # 以前のコンテンツ用マイグレーション（V12〜V59 のうち V22 以外）は R__contents.sql にまとめて消した。
+    # 開発用 DB には適用済みの記録が残っているので、ファイルがないことを気にしない（本番は空の DB から始めるので不要）。
+    # *:future は Flyway の既定値（指定すると置き換わるので一緒に書く）
+    ignore-migration-patterns: "*:future,*:missing"
   security:
     oauth2:
       client:
