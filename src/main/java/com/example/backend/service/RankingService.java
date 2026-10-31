@@ -52,7 +52,7 @@ public class RankingService {
                 .user(userRef)
                 .content(content)
                 .build());
-        contentRepository.incrementPlayCount(content.getId());
+        // プレイ回数はプレイ画面を開いたとき（ContentService.recordPlay）に数えるので、ここでは増やさない
 
         int bestScore = scoreRepository.findBestScore(userId, content.getId()).orElse(score);
         int rank = (int) scoreRepository.countUsersWithBetterScore(content.getId(), bestScore) + 1;

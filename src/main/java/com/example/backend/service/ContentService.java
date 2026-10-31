@@ -86,6 +86,13 @@ public class ContentService {
         return contentMapper.toDetailResponse(content, isFavorite, myBestScore, myRank);
     }
 
+    @Transactional
+    public void recordPlay(String slug) {
+        Content content = contentRepository.findBySlug(slug)
+                .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND));
+        contentRepository.incrementPlayCount(content.getId());
+    }
+
     private Sort resolveSort(String sort) {
         if (sort == null) {
             return Sort.by(Sort.Direction.DESC, "createdAt");
