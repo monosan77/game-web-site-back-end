@@ -1,0 +1,19 @@
+# テスト用の設定。DB は Testcontainers（TestcontainersConfiguration）が立てる Postgres に自動で接続する。
+spring:
+  flyway:
+    # 本番と同じマイグレーションだけを流す（local の開発用シードは読み込まない）
+    locations: classpath:db/migration
+  security:
+    oauth2:
+      client:
+        registration:
+          google:
+            client-id: test-client-id
+            client-secret: test-client-secret
+
+frontend:
+  base-url: http://localhost:3000
+
+jwt:
+  secret: test-only-secret-key-please-change-me-0123456789
+  cookie-secure: false

@@ -1,0 +1,35 @@
+# テストを実行する。PR で実行するほか、deploy.yml からも呼び出してテストが通ったときだけデプロイする。
+# DB を使うテストは Testcontainers で Postgres を立てる（ランナーの Docker を使う）。
+name: test
+
+on:
+  pull_request:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: gradle
+
+      - name: Run tests
+        run: sh ./gradlew test --no-daemon
+
+      # 失敗したときに原因を見られるよう、テストレポートを残す
+      - name: Upload test report
+        if: failure()
+        uses: actions/upload-artifact@v5
+        with:
+          name: test-report
+          path: build/reports/tests/test
+          retention-days: 7

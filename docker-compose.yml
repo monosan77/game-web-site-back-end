@@ -8,8 +8,14 @@ services:
     volumes:
       - .:/app
       - gradle-cache:/root/.gradle
+      # テスト（Testcontainers）がテスト用の Postgres コンテナを立てるために、ホストの Docker を使う
+      - /var/run/docker.sock:/var/run/docker.sock
     environment:
       - SPRING_PROFILES_ACTIVE=local
+      # Testcontainers が立てたコンテナへは、ホスト側に公開されたポート経由でつなぐ
+      - TESTCONTAINERS_HOST_OVERRIDE=host.docker.internal
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     # GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET などの秘匿値（.env.example 参照）
     env_file:
       - path: .env
