@@ -18,6 +18,8 @@ ext {
 	mapstructVersion = '1.6.3'
 	lombokMapstructBindingVersion = '0.2.0'
 	jjwtVersion = '0.12.6'
+	// Docker 29 は古い API での接続を拒否するため、対応済みの Testcontainers を使う（Spring Boot 3.5.0 の既定は 1.21.0）
+	set('testcontainers.version', '1.21.4')
 }
 
 repositories {
@@ -42,6 +44,10 @@ dependencies {
 	annotationProcessor "org.projectlombok:lombok-mapstruct-binding:${lombokMapstructBindingVersion}"
 	runtimeOnly 'org.postgresql:postgresql'
 	testImplementation 'org.springframework.boot:spring-boot-starter-test'
+	testImplementation 'org.springframework.boot:spring-boot-testcontainers'
+	testImplementation 'org.springframework.security:spring-security-test'
+	testImplementation 'org.testcontainers:junit-jupiter'
+	testImplementation 'org.testcontainers:postgresql'
 	testCompileOnly 'org.projectlombok:lombok'
 	testAnnotationProcessor 'org.projectlombok:lombok'
 	testAnnotationProcessor "org.mapstruct:mapstruct-processor:${mapstructVersion}"

@@ -1,0 +1,30 @@
+# バックエンドのテスト
+
+## 実行のしかた
+
+```bash
+make test   # compose の app コンテナで ./gradlew test を実行する
+```
+
+- DB を使うテストは **Testcontainers** でテスト専用の Postgres（本番と同じ `postgres:17-alpine`）を立てる。開発用 DB（compose の `db`）は使わない
+- そのため app コンテナにはホストの Docker ソケットを渡している（`docker-compose.yml`）
+- CI では PR ごとに `.github/workflows/test.yml` が動く。main への push では、テストが通ったときだけ `deploy.yml` がデプロイする
+
+## テストの種類
+
+| 種類 | 場所 | 内容 |
+|---|---|---|
+| 単体テスト | `src/test/java/.../security/` など | Spring を起動せず、クラス単体を確かめる |
+| API テスト | `src/test/java/.../api/` | Spring Boot を丸ごと起動し、MockMvc で HTTP リクエストを送る |
+
+## API テストの書き方
+
+- `ApiTestBase` を継承する（`test` プロファイル・Testcontainers・MockMvc の設定が入っている）
+- DB はテストごとに、ユーザーが操作した結果（users・scores・favorites など）を消してから始まる。ゲーム・ツール（contents）はマイグレーション（`R__contents.sql`）で入るものを使う
+- ログインが必要なときは `registerAndLogin("ニックネーム")` で、実際に登録・ログインした Cookie を取得する。`user.auth(post(...))` で Cookie と CSRF トークンを付けられる
+- POST・PUT・DELETE には CSRF トークンが必要（`with(csrf())`）。付け忘れると 403 になる
+- 設定は `src/test/resources/application-test.yml`
+
+## 注意
+
+- Docker 29 以降は古い API での接続を拒否するため、`build.gradle` で Testcontainers を 1.21.4 以上にしている。Spring Boot を上げて既定のバージョンが 1.21.4 以上になったら、この指定は消してよい
