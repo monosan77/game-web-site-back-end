@@ -7,12 +7,12 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.fasterxml.jackson.databind.JsonNode;
 import java.util.HashMap;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.ResultActions;
+import tools.jackson.databind.JsonNode;
 
 class FavoriteAndProfileApiTest extends ApiTestBase {
 
@@ -100,8 +100,8 @@ class FavoriteAndProfileApiTest extends ApiTestBase {
                 .andReturn()
                 .getResponse()
                 .getContentAsString();
-        JsonNode node = objectMapper.readTree(body);
-        return node.get("id").asText();
+        JsonNode node = jsonMapper.readTree(body);
+        return node.get("id").asString();
     }
 
     private ResultActions addFavorite(LoginUser user, String contentId)

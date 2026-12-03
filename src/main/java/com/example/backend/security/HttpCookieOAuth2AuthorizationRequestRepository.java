@@ -1,7 +1,5 @@
 package com.example.backend.security;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.net.URLDecoder;
@@ -9,11 +7,13 @@ import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
 import lombok.RequiredArgsConstructor;
-import org.springframework.security.jackson2.SecurityJackson2Modules;
-import org.springframework.security.oauth2.client.jackson2.OAuth2ClientJackson2Module;
+import org.springframework.security.jackson.SecurityJacksonModules;
 import org.springframework.security.oauth2.client.web.AuthorizationRequestRepository;
 import org.springframework.security.oauth2.core.endpoint.OAuth2AuthorizationRequest;
 import org.springframework.stereotype.Component;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.jsontype.BasicPolymorphicTypeValidator;
 
 /**
  * OAuth2の認可リクエスト（state等）と、ログイン後の戻り先パスをCookieに保持する。
@@ -32,11 +32,13 @@ public class HttpCookieOAuth2AuthorizationRequestRepository
     private static final String DEFAULT_REDIRECT_PATH = "/";
     private static final int REDIRECT_PATH_MAX_LENGTH = 512;
 
-    // Spring Security提供のMixin（許可リスト方式の型情報）でシリアライズし、任意クラスのデシリアライズを防ぐ
-    private static final ObjectMapper OBJECT_MAPPER = new ObjectMapper()
-            .registerModules(SecurityJackson2Modules.getModules(
-                    HttpCookieOAuth2AuthorizationRequestRepository.class.getClassLoader()))
-            .registerModule(new OAuth2ClientJackson2Module());
+    // Spring Security提供のMixin（許可リスト方式の型情報）でシリアライズし、任意クラスのデシリアライズを防ぐ。
+    // 各モジュールが復元してよい型を validator のビルダーに登録する（OAuth2 クライアントのモジュールも含まれる）
+    private static final JsonMapper JSON_MAPPER = JsonMapper.builder()
+            .addModules(SecurityJacksonModules.getModules(
+                    HttpCookieOAuth2AuthorizationRequestRepository.class.getClassLoader(),
+                    BasicPolymorphicTypeValidator.builder()))
+            .build();
 
     private final JwtProperties jwtProperties;
 
@@ -106,9 +108,9 @@ public class HttpCookieOAuth2AuthorizationRequestRepository
 
     private String serialize(OAuth2AuthorizationRequest authorizationRequest) {
         try {
-            byte[] json = OBJECT_MAPPER.writeValueAsBytes(authorizationRequest);
+            byte[] json = JSON_MAPPER.writeValueAsBytes(authorizationRequest);
             return Base64.getUrlEncoder().withoutPadding().encodeToString(json);
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             throw new IllegalStateException("Failed to serialize OAuth2AuthorizationRequest", e);
         }
     }
@@ -116,7 +118,7 @@ public class HttpCookieOAuth2AuthorizationRequestRepository
     private OAuth2AuthorizationRequest deserialize(String value) {
         try {
             byte[] json = Base64.getUrlDecoder().decode(value);
-            return OBJECT_MAPPER.readValue(json, OAuth2AuthorizationRequest.class);
+            return JSON_MAPPER.readValue(json, OAuth2AuthorizationRequest.class);
         } catch (Exception e) {
             // 改ざん・破損したCookieは認可リクエストなしとして扱う（stateが一致せず認証失敗となる）
             return null;
