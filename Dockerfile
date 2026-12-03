@@ -20,8 +20,14 @@ COPY . .
 RUN sh ./gradlew bootJar --no-daemon
 
 # --- Production: 実行専用の軽量イメージ ---
-FROM eclipse-temurin:21-jre AS production
+# Alpine 版にする（Ubuntu 版は perl など使わない OS パッケージが多く、修正版の出ていない脆弱性が残るため）
+FROM eclipse-temurin:21-jre-alpine AS production
+# ベースイメージが作られたあとに出た OS パッケージの修正を取り込む
+RUN apk upgrade --no-cache
+# root 以外のユーザーで動かす
+RUN addgroup -S -g 1001 app && adduser -S -u 1001 -G app app
 WORKDIR /app
-COPY --from=build /app/build/libs/*.jar app.jar
+COPY --from=build --chown=app:app /app/build/libs/*.jar app.jar
+USER app
 EXPOSE 8080
 ENTRYPOINT ["java", "-jar", "app.jar"]
