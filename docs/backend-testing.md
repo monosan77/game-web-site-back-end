@@ -27,4 +27,4 @@ make test   # compose の app コンテナで ./gradlew test を実行する
 
 ## 注意
 
-- Docker 29 以降は古い API での接続を拒否するため、`build.gradle` で Testcontainers を 1.21.4 以上にしている。Spring Boot を上げて既定のバージョンが 1.21.4 以上になったら、この指定は消してよい
+- Docker 29 以降は古い API での接続を拒否するため、Testcontainers は 1.21.4 以上が必要（Spring Boot 3.5.16 の既定が 1.21.4）。Spring Boot を下げたり、Testcontainers の版を個別に指定したりしない
