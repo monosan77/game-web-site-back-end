@@ -15,10 +15,14 @@ import com.example.backend.repository.FavoriteRepository;
 import com.example.backend.repository.RecommendedContentRepository;
 import com.example.backend.repository.ScoreRepository;
 import java.time.OffsetDateTime;
+import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
@@ -55,8 +59,10 @@ public class ContentService {
             spec = spec.and(ContentSpecifications.idIn(activeRecommendedIds));
         }
 
-        Pageable pageable = PageRequest.of(Math.max(page - 1, 0), size, resolveSort(sort));
-        Page<Content> result = contentRepository.findAll(spec, pageable);
+        Pageable pageable = PageRequest.of(Math.max(page - 1, 0), size);
+        Page<Content> result = Boolean.TRUE.equals(recommend) && sort == null
+                ? findInRecommendedOrder(spec, activeRecommendedIds, pageable)
+                : contentRepository.findAll(spec, PageRequest.of(pageable.getPageNumber(), size, resolveSort(sort)));
 
         List<ContentResponse> contents = result.getContent().stream()
                 .map(content -> contentMapper.toResponse(content, activeRecommendedIds.contains(content.getId())))
@@ -64,6 +70,23 @@ public class ContentService {
 
         PaginationResponse pagination = new PaginationResponse(page, size, result.getTotalElements(), result.getTotalPages());
         return new ContentListResponse(contents, pagination);
+    }
+
+    /**
+     * おすすめを優先度の順（recommendedIds の順）に並べて、ページの分を返す。
+     * 優先度は別のテーブルにあり、コンテンツの並び替えでは使えないため、該当するものを全部取ってから並べる（おすすめは多くても数件）。
+     */
+    private Page<Content> findInRecommendedOrder(Specification<Content> spec, List<UUID> recommendedIds, Pageable pageable) {
+        Map<UUID, Integer> order = new HashMap<>();
+        for (UUID id : recommendedIds) {
+            order.putIfAbsent(id, order.size());
+        }
+        List<Content> sorted = contentRepository.findAll(spec).stream()
+                .sorted(Comparator.comparingInt(content -> order.getOrDefault(content.getId(), Integer.MAX_VALUE)))
+                .toList();
+        int from = (int) Math.min(pageable.getOffset(), sorted.size());
+        int to = Math.min(from + pageable.getPageSize(), sorted.size());
+        return new PageImpl<>(sorted.subList(from, to), pageable, sorted.size());
     }
 
     @Transactional(readOnly = true)
@@ -93,14 +116,13 @@ public class ContentService {
         contentRepository.incrementPlayCount(content.getId());
     }
 
+    // 同じ値のものが並ぶと順番が決まらず、ページ送りで重複・抜けが出るため、最後に slug で順番を決める
     private Sort resolveSort(String sort) {
-        if (sort == null) {
-            return Sort.by(Sort.Direction.DESC, "createdAt");
-        }
-        return switch (sort) {
+        Sort primary = sort == null ? Sort.by(Sort.Direction.DESC, "createdAt") : switch (sort) {
             case "popular" -> Sort.by(Sort.Direction.DESC, "playCount");
             case "title" -> Sort.by(Sort.Direction.ASC, "title");
             default -> Sort.by(Sort.Direction.DESC, "createdAt");
         };
+        return primary.and(Sort.by(Sort.Direction.ASC, "slug"));
     }
 }

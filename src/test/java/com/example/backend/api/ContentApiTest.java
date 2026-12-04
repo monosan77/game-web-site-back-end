@@ -1,5 +1,6 @@
 package com.example.backend.api;
 
+import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.everyItem;
 import static org.hamcrest.Matchers.greaterThan;
 import static org.hamcrest.Matchers.hasItem;
@@ -65,6 +66,37 @@ class ContentApiTest extends ApiTestBase {
 
         mockMvc.perform(get("/api/v1/contents/{slug}", GAME_SLUG))
                 .andExpect(jsonPath("$.playCount").value(1));
+    }
+
+    @Test
+    void おすすめは優先度の高い順に並び_期間の終わったものは出ない() throws Exception {
+        jdbcTemplate.execute("DELETE FROM recommended_contents");
+        recommend("snake", 10, "now() - interval '1 day'", null);
+        recommend("2048", 30, "now() - interval '1 day'", null);
+        recommend("breakout", 20, "now() - interval '1 day'", null);
+        // 優先度は一番高いが、期間が終わっている
+        recommend("minesweeper", 100, "now() - interval '2 day'", "now() - interval '1 day'");
+
+        mockMvc.perform(get("/api/v1/contents").param("type", "GAME").param("recommend", "true"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.contents[*].slug", contains("2048", "breakout", "snake")))
+                .andExpect(jsonPath("$.contents[*].recommended", everyItem(is(true))))
+                .andExpect(jsonPath("$.pagination.totalCount").value(3));
+
+        // ページ送りでも優先度の順のまま
+        mockMvc.perform(get("/api/v1/contents").param("recommend", "true").param("size", "2").param("page", "2"))
+                .andExpect(jsonPath("$.contents[*].slug", contains("snake")))
+                .andExpect(jsonPath("$.pagination.totalPages").value(2));
+
+        // 並び順を指定したときは、その順（タイトル順: 2048・スネーク・ブロック崩し）
+        mockMvc.perform(get("/api/v1/contents").param("recommend", "true").param("sort", "title"))
+                .andExpect(jsonPath("$.contents[*].slug", contains("2048", "snake", "breakout")));
+    }
+
+    private void recommend(String slug, int priority, String startAt, String endAt) {
+        jdbcTemplate.update("INSERT INTO recommended_contents (content_id, priority, start_at, end_at) "
+                + "SELECT id, ?, " + startAt + ", " + (endAt == null ? "NULL" : endAt) + " FROM contents WHERE slug = ?",
+                priority, slug);
     }
 
     @Test
