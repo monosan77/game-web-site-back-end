@@ -46,7 +46,7 @@ abstract class ApiTestBase {
     protected JsonMapper jsonMapper;
 
     @Autowired
-    private JdbcTemplate jdbcTemplate;
+    protected JdbcTemplate jdbcTemplate;
 
     /** テストごとに、ユーザーが操作した結果（ユーザー・スコア・お気に入りなど）を消して空の状態から始める */
     @BeforeEach
