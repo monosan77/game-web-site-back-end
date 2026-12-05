@@ -38,6 +38,10 @@ rate-limit:
   register-per-ip:
     max-attempts: 5
     window: 1h
+  # 同じユーザーのスコアの登録（すぐにゲームオーバーになってやり直す遊び方でも引っかからない回数にする）
+  score-per-user:
+    max-attempts: 20
+    window: 1m
 
 jwt:
   access-token-expiration: 900000
