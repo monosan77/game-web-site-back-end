@@ -7,6 +7,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.example.backend.TestcontainersConfiguration;
 import com.example.backend.security.AuthCookies;
 import com.example.backend.service.LoginRateLimiter;
+import com.example.backend.service.ScoreGuard;
 import jakarta.servlet.http.Cookie;
 import java.util.Map;
 import java.util.UUID;
@@ -52,6 +53,9 @@ abstract class ApiTestBase {
     @Autowired
     private LoginRateLimiter loginRateLimiter;
 
+    @Autowired
+    private ScoreGuard scoreGuard;
+
     /** テストごとに、ユーザーが操作した結果（ユーザー・スコア・お気に入りなど）を消して空の状態から始める */
     @BeforeEach
     void cleanDatabase() {
@@ -59,6 +63,7 @@ abstract class ApiTestBase {
         jdbcTemplate.update("UPDATE contents SET play_count = 0, favorite_count = 0");
         // ログイン・登録の試行回数も数え直す
         loginRateLimiter.clear();
+        scoreGuard.clear();
     }
 
     /** ログイン済みユーザー。リクエストに Cookie を付けて使う */

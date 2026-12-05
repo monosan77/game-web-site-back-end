@@ -72,6 +72,10 @@ public class Content {
     @Column(name = "thumbnail_url")
     private String thumbnailUrl;
 
+    /** ゲームのスコアの上限（これを超えるスコアは登録しない）。ツールは null。値は R__contents.sql で決める */
+    @Column(name = "max_score")
+    private Integer maxScore;
+
     @Column(name = "play_count", nullable = false)
     @Builder.Default
     private Integer playCount = 0;

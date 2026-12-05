@@ -18,6 +18,7 @@ import com.example.backend.repository.ScoreRepository;
 import com.example.backend.repository.UserRepository;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -31,6 +32,7 @@ public class RankingService {
     private final ScoreRepository scoreRepository;
     private final PlayHistoryRepository playHistoryRepository;
     private final UserRepository userRepository;
+    private final ScoreGuard scoreGuard;
 
     @Transactional
     public ScoreResponse submitScore(String slug, UUID userId, int score) {
@@ -40,6 +42,11 @@ public class RankingService {
         if (content.getType() != ContentType.GAME) {
             throw new BusinessException(ErrorCode.INVALID_INPUT, "ゲーム以外にはスコアを登録できません");
         }
+        scoreGuard.check(content, userId, score);
+        Optional<Integer> topScore = scoreRepository.findRanking(content.getId(), 1, 0).stream()
+                .findFirst()
+                .map(RankingEntryProjection::getBestScore);
+        scoreGuard.logIfSuspicious(content, userId, score, topScore);
 
         User userRef = userRepository.getReferenceById(userId);
 
