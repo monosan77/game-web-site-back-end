@@ -1,0 +1,39 @@
+# 脆弱性のチェック。本番のイメージを Trivy でスキャンし、critical・high があれば失敗にする。
+# - PR: 変更で脆弱性が入っていないかを確かめる（デプロイの条件には入れない。新しい脆弱性はコードを変えなくても
+#   見つかるため、条件にすると関係のない修正まで出せなくなる）
+# - 毎週月曜 9:00（日本時間）: 何も変えていなくても、新しく見つかった脆弱性がないかを確かめる（失敗すると GitHub からメールが届く）
+# - 手動: Actions の画面から
+# 修正版がまだないもの（--ignore-unfixed）は失敗にしない。重大度は NVD と OS の両方で見る（ECR のスキャンに近づける）
+name: security
+
+on:
+  pull_request:
+  schedule:
+    - cron: "0 0 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  image-scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Build production image
+        run: docker build --target production -t playhub-backend:scan .
+
+      - name: Scan image with Trivy
+        run: |
+          docker run --rm \
+            -v /var/run/docker.sock:/var/run/docker.sock \
+            -v "$HOME/.cache/trivy:/root/.cache" \
+            aquasec/trivy:latest image \
+            --scanners vuln \
+            --severity CRITICAL,HIGH \
+            --vuln-severity-source nvd,auto \
+            --ignore-unfixed \
+            --exit-code 1 \
+            playhub-backend:scan

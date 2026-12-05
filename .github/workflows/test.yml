@@ -1,5 +1,7 @@
 # テストを実行する。PR で実行するほか、deploy.yml からも呼び出してテストが通ったときだけデプロイする。
-# DB を使うテストは Testcontainers で Postgres を立てる（ランナーの Docker を使う）。
+# - test: back-end のテスト。DB を使うテストは Testcontainers で Postgres を立てる（ランナーの Docker を使う）
+# - e2e: この back-end と front-end の main を組み合わせて、front-end の E2E を実行する
+#   （back-end の変更で画面が壊れていないかを確かめる）
 name: test
 
 on:
@@ -32,4 +34,64 @@ jobs:
         with:
           name: test-report
           path: build/reports/tests/test
+          retention-days: 7
+
+  # この back-end（docker compose で起動）と、front-end の main を組み合わせて、front-end の E2E を実行する。
+  # front-end は同じ名前のブランチではなく、いつも main を使う。新しいゲーム・ツールを contents に登録する PR は、
+  # front-end の main に本体が入るまで「準備中」で失敗するため、front-end → back-end の順にマージすることを CI が守らせる
+  # （front-end をマージしたあとで、この PR の CI を Re-run する）
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: front-end
+    steps:
+      # front-end の scripts が ../back-end を参照するため、手元と同じく同じ階層に並べる
+      - uses: actions/checkout@v5
+        with:
+          path: back-end
+
+      - uses: actions/checkout@v5
+        with:
+          repository: ${{ github.repository_owner }}/game-web-site-front-end
+          ref: main
+          path: front-end
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: front-end/package-lock.json
+
+      - run: npm ci
+
+      - name: Install Playwright browser
+        run: npx playwright install --with-deps chromium
+
+      # 初回は Gradle の依存関係のダウンロードとビルドがあるため、長めに待つ
+      - name: Start back-end
+        run: sh scripts/ensure-backend.sh
+        env:
+          BACKEND_WAIT_SECONDS: "600"
+
+      - name: Build front-end
+        run: npm run build
+
+      - name: E2E
+        run: npm run e2e
+
+      - name: Show back-end logs
+        if: failure()
+        working-directory: back-end
+        run: docker compose logs app --tail 200
+
+      - name: Upload Playwright report
+        if: failure()
+        uses: actions/upload-artifact@v5
+        with:
+          name: playwright-report
+          path: |
+            front-end/playwright-report
+            front-end/test-results
           retention-days: 7
