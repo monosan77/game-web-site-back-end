@@ -9,6 +9,9 @@ make test   # compose の app コンテナで ./gradlew test を実行する
 - DB を使うテストは **Testcontainers** でテスト専用の Postgres（本番と同じ `postgres:17-alpine`）を立てる。開発用 DB（compose の `db`）は使わない
 - そのため app コンテナにはホストの Docker ソケットを渡している（`docker-compose.yml`）
 - CI では PR ごとに `.github/workflows/test.yml` が動く。main への push では、テストが通ったときだけ `deploy.yml` がデプロイする
+  - `test` ジョブ: back-end のテスト
+  - `e2e` ジョブ: この back-end を docker compose で起動し、**front-end の main** の E2E（Playwright）を実行する。back-end の変更で画面が壊れていないかを確かめる
+- `e2e` ジョブは front-end の同じ名前のブランチではなく、いつも main を使う。新しいゲーム・ツールを `R__contents.sql` に登録する PR は、front-end の main に本体が入るまで「準備中」で失敗する（front-end → back-end の順にマージすることを CI が守らせる）。front-end をマージしたあとで、back-end の PR の CI を Re-run する
 
 ## テストの種類
 
