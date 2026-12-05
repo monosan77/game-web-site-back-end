@@ -8,6 +8,8 @@ import com.github.benmanes.caffeine.cache.Cache;
 import com.github.benmanes.caffeine.cache.Caffeine;
 import java.util.Locale;
 import java.util.Optional;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 /**
@@ -20,6 +22,8 @@ import org.springframework.stereotype.Service;
  */
 @Service
 public class LoginRateLimiter {
+
+    private static final Logger log = LoggerFactory.getLogger(LoginRateLimiter.class);
 
     private final RateLimitProperties properties;
     private final AttemptCounter loginsPerIp;
@@ -43,9 +47,12 @@ public class LoginRateLimiter {
     public void beforeLogin(Optional<String> clientIp, String email) {
         if (clientIp.isPresent()
                 && loginsPerIp.increment(clientIp.get()) > properties.loginPerIp().maxAttempts()) {
+            // どこから試されているかを運用で追えるよう IP アドレスを残す（メールアドレスは個人情報のため残さない）
+            log.warn("ログインの試行回数（IP アドレス）の上限を超えた: ip={}", clientIp.get());
             throw tooManyRequests();
         }
         if (lockedEmails.getIfPresent(normalize(email)) != null) {
+            log.warn("ログインを止めているメールアドレスへのログイン: ip={}", clientIp.orElse("不明"));
             throw tooManyRequests();
         }
     }
@@ -53,6 +60,7 @@ public class LoginRateLimiter {
     public void loginFailed(String email) {
         String key = normalize(email);
         if (loginFailuresPerEmail.increment(key) >= properties.loginFailuresPerEmail().maxAttempts()) {
+            log.warn("ログインの失敗が上限に達したため、メールアドレスでのログインを止めた");
             lockedEmails.put(key, Boolean.TRUE);
             loginFailuresPerEmail.reset(key);
         }
@@ -66,6 +74,7 @@ public class LoginRateLimiter {
     public void beforeRegister(Optional<String> clientIp) {
         if (clientIp.isPresent()
                 && registrationsPerIp.increment(clientIp.get()) > properties.registerPerIp().maxAttempts()) {
+            log.warn("新規登録の試行回数（IP アドレス）の上限を超えた: ip={}", clientIp.get());
             throw tooManyRequests();
         }
     }
