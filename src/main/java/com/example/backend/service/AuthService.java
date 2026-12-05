@@ -10,6 +10,10 @@ import com.example.backend.enums.AuthProvider;
 import com.example.backend.exception.BusinessException;
 import com.example.backend.exception.ErrorCode;
 import com.example.backend.mapper.UserMapper;
+import com.example.backend.repository.ContentRepository;
+import com.example.backend.repository.FavoriteRepository;
+import com.example.backend.repository.PlayHistoryRepository;
+import com.example.backend.repository.ScoreRepository;
 import com.example.backend.repository.RefreshTokenRepository;
 import com.example.backend.repository.UserRepository;
 import com.example.backend.security.AuthCookies;
@@ -27,6 +31,7 @@ import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.util.HexFormat;
 import java.util.Optional;
+import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -48,6 +53,10 @@ public class AuthService {
     private final JwtProperties jwtProperties;
     private final UserMapper userMapper;
     private final LoginRateLimiter loginRateLimiter;
+    private final FavoriteRepository favoriteRepository;
+    private final ScoreRepository scoreRepository;
+    private final PlayHistoryRepository playHistoryRepository;
+    private final ContentRepository contentRepository;
 
     @Transactional
     public void register(RegisterRequest request, Optional<String> clientIp) {
@@ -123,6 +132,28 @@ public class AuthService {
         CookieUtils.get(request, AuthCookies.REFRESH_TOKEN)
                 .flatMap(token -> refreshTokenRepository.findByTokenHash(hash(token)))
                 .ifPresent(refreshTokenRepository::delete);
+        CookieUtils.delete(response, AuthCookies.ACCESS_TOKEN, jwtProperties.cookieSecure());
+        CookieUtils.delete(response, AuthCookies.REFRESH_TOKEN, jwtProperties.cookieSecure());
+    }
+
+    /**
+     * 退会。アカウントと、そのユーザーのデータ（スコア・お気に入り・プレイ履歴・Refresh Token）をすべて削除し、
+     * ログインの Cookie も消す（doc-repo/03-api/api-design.md「退会（アカウントの削除）」）。
+     * 外部キーに ON DELETE CASCADE がないため、ユーザーを参照している行から順に消す。
+     * プレイ回数は誰が遊んだかを含まない数のため減らさない
+     */
+    @Transactional
+    public void deleteAccount(UUID userId, HttpServletResponse response) {
+        // お気に入りにしていたコンテンツのお気に入り数を減らしてから、お気に入りを消す
+        for (UUID contentId : favoriteRepository.findContentIdsByUserId(userId)) {
+            contentRepository.decrementFavoriteCount(contentId);
+        }
+        favoriteRepository.deleteAllByUserId(userId);
+        scoreRepository.deleteAllByUserId(userId);
+        playHistoryRepository.deleteAllByUserId(userId);
+        refreshTokenRepository.deleteAllByUserId(userId);
+        userRepository.deleteById(userId);
+
         CookieUtils.delete(response, AuthCookies.ACCESS_TOKEN, jwtProperties.cookieSecure());
         CookieUtils.delete(response, AuthCookies.REFRESH_TOKEN, jwtProperties.cookieSecure());
     }

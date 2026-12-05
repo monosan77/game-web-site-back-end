@@ -7,6 +7,7 @@ import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
+import org.springframework.data.jpa.repository.Modifying;
 
 public interface ScoreRepository extends JpaRepository<Score, UUID> {
 
@@ -47,4 +48,9 @@ public interface ScoreRepository extends JpaRepository<Score, UUID> {
 
     @Query("SELECT s.content.id AS contentId, MAX(s.score) AS bestScore FROM Score s WHERE s.user.id = :userId GROUP BY s.content.id")
     List<UserBestScoreProjection> findBestScoresByUser(@Param("userId") UUID userId);
+
+    /** 退会のとき */
+    @Modifying
+    @Query("DELETE FROM Score s WHERE s.user.id = :userId")
+    int deleteAllByUserId(@Param("userId") UUID userId);
 }
