@@ -24,4 +24,12 @@ public interface FavoriteRepository extends JpaRepository<Favorite, UUID> {
     @Modifying
     @Query("DELETE FROM Favorite f WHERE f.user.id = :userId AND f.content.id = :contentId")
     int deleteByUserIdAndContentId(@Param("userId") UUID userId, @Param("contentId") UUID contentId);
+
+    /** 退会のとき、お気に入りにしていたコンテンツ（お気に入り数を減らすため） */
+    @Query("SELECT f.content.id FROM Favorite f WHERE f.user.id = :userId")
+    List<UUID> findContentIdsByUserId(@Param("userId") UUID userId);
+
+    @Modifying
+    @Query("DELETE FROM Favorite f WHERE f.user.id = :userId")
+    int deleteAllByUserId(@Param("userId") UUID userId);
 }

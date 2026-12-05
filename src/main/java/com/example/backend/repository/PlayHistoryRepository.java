@@ -9,6 +9,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
+import org.springframework.data.jpa.repository.Modifying;
 
 public interface PlayHistoryRepository extends JpaRepository<PlayHistory, UUID> {
 
@@ -25,4 +26,9 @@ public interface PlayHistoryRepository extends JpaRepository<PlayHistory, UUID> 
             ORDER BY ph.last_played DESC
             """, nativeQuery = true)
     List<Content> findDistinctContentsByUserId(@Param("userId") UUID userId);
+
+    /** 退会のとき */
+    @Modifying
+    @Query("DELETE FROM PlayHistory p WHERE p.user.id = :userId")
+    int deleteAllByUserId(@Param("userId") UUID userId);
 }
