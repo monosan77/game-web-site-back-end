@@ -23,6 +23,22 @@ spring:
 server:
   port: 8080
 
+# ログイン・新規登録の試行回数の制限（doc-repo/03-api/api-design.md「試行回数の制限」）
+rate-limit:
+  # 同じ IP アドレスからのログイン（成功・失敗とも数える）
+  login-per-ip:
+    max-attempts: 10
+    window: 5m
+  # 同じメールアドレスでのログインの失敗。上限に達したら lock-duration のあいだログインを止める
+  login-failures-per-email:
+    max-attempts: 10
+    window: 15m
+  login-lock-duration: 15m
+  # 同じ IP アドレスからの新規登録
+  register-per-ip:
+    max-attempts: 5
+    window: 1h
+
 jwt:
   access-token-expiration: 900000
   refresh-token-expiration: 604800000

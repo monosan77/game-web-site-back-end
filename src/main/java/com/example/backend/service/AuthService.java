@@ -26,6 +26,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.util.HexFormat;
+import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -46,9 +47,11 @@ public class AuthService {
     private final JwtProvider jwtProvider;
     private final JwtProperties jwtProperties;
     private final UserMapper userMapper;
+    private final LoginRateLimiter loginRateLimiter;
 
     @Transactional
-    public void register(RegisterRequest request) {
+    public void register(RegisterRequest request, Optional<String> clientIp) {
+        loginRateLimiter.beforeRegister(clientIp);
         if (userRepository.existsByEmail(request.email())) {
             throw new BusinessException(ErrorCode.EMAIL_ALREADY_EXISTS);
         }
@@ -62,14 +65,18 @@ public class AuthService {
     }
 
     @Transactional
-    public AuthResponse login(LoginRequest request, HttpServletResponse response) {
-        User user = userRepository.findByEmail(request.email())
-                .orElseThrow(() -> new BusinessException(ErrorCode.UNAUTHORIZED, INVALID_CREDENTIALS_MESSAGE));
+    public AuthResponse login(LoginRequest request, Optional<String> clientIp, HttpServletResponse response) {
+        loginRateLimiter.beforeLogin(clientIp, request.email());
 
-        if (user.getPasswordHash() == null || !passwordEncoder.matches(request.password(), user.getPasswordHash())) {
+        // 登録されていないメールアドレスも失敗として数える（登録の有無で動きを変えると、登録されているかが分かってしまう）
+        User user = userRepository.findByEmail(request.email()).orElse(null);
+        if (user == null || user.getPasswordHash() == null
+                || !passwordEncoder.matches(request.password(), user.getPasswordHash())) {
+            loginRateLimiter.loginFailed(request.email());
             throw new BusinessException(ErrorCode.UNAUTHORIZED, INVALID_CREDENTIALS_MESSAGE);
         }
 
+        loginRateLimiter.loginSucceeded(request.email());
         return issueTokens(user, response);
     }
 

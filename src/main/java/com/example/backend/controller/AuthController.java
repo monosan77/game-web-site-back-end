@@ -4,6 +4,7 @@ import com.example.backend.dto.request.LoginRequest;
 import com.example.backend.dto.request.RegisterRequest;
 import com.example.backend.dto.response.AuthResponse;
 import com.example.backend.dto.response.UserResponse;
+import com.example.backend.security.ClientIp;
 import com.example.backend.security.UserPrincipal;
 import com.example.backend.service.AuthService;
 import jakarta.servlet.http.HttpServletRequest;
@@ -28,13 +29,17 @@ public class AuthController {
 
     @PostMapping("/auth/register")
     @ResponseStatus(HttpStatus.CREATED)
-    public void register(@Valid @RequestBody RegisterRequest request) {
-        authService.register(request);
+    public void register(@Valid @RequestBody RegisterRequest request, HttpServletRequest httpRequest) {
+        authService.register(request, ClientIp.from(httpRequest));
     }
 
     @PostMapping("/auth/login")
-    public AuthResponse login(@Valid @RequestBody LoginRequest request, HttpServletResponse response) {
-        return authService.login(request, response);
+    public AuthResponse login(
+            @Valid @RequestBody LoginRequest request,
+            HttpServletRequest httpRequest,
+            HttpServletResponse response
+    ) {
+        return authService.login(request, ClientIp.from(httpRequest), response);
     }
 
     @PostMapping("/auth/refresh")
