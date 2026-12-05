@@ -10,6 +10,7 @@ public enum ErrorCode {
     FORBIDDEN(HttpStatus.FORBIDDEN, "権限がありません"),
     EMAIL_ALREADY_EXISTS(HttpStatus.CONFLICT, "このメールアドレスは既に登録されています"),
     ALREADY_EXISTS(HttpStatus.CONFLICT, "既に登録されています"),
+    TOO_MANY_REQUESTS(HttpStatus.TOO_MANY_REQUESTS, "試行回数が多すぎます。しばらくしてからもう一度お試しください"),
     INTERNAL_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "サーバー内部でエラーが発生しました");
 
     private final HttpStatus status;

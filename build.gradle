@@ -34,6 +34,8 @@ dependencies {
 	// Spring Boot 4 から、Flyway の自動設定は専用の starter に分かれた
 	implementation 'org.springframework.boot:spring-boot-starter-flyway'
 	implementation 'org.flywaydb:flyway-database-postgresql'
+	// ログイン・登録の試行回数を数える（期限つきのメモリのキャッシュ）
+	implementation 'com.github.ben-manes.caffeine:caffeine'
 	implementation "org.mapstruct:mapstruct:${mapstructVersion}"
 	implementation "io.jsonwebtoken:jjwt-api:${jjwtVersion}"
 	runtimeOnly "io.jsonwebtoken:jjwt-impl:${jjwtVersion}"
