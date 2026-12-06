@@ -52,7 +52,9 @@ public class ContentService {
     ) {
         List<UUID> activeRecommendedIds = recommendedContentRepository.findActiveContentIds(OffsetDateTime.now());
 
-        Specification<Content> spec = Specification.where(ContentSpecifications.hasType(type))
+        // 下書きは一覧・検索に出さない（詳細は URL を直接開けば見られる）
+        Specification<Content> spec = Specification.where(ContentSpecifications.isPublished())
+                .and(ContentSpecifications.hasType(type))
                 .and(ContentSpecifications.hasCategorySlug(category))
                 .and(ContentSpecifications.keywordMatches(keyword));
         if (Boolean.TRUE.equals(recommend)) {
@@ -118,10 +120,11 @@ public class ContentService {
 
     // 同じ値のものが並ぶと順番が決まらず、ページ送りで重複・抜けが出るため、最後に slug で順番を決める
     private Sort resolveSort(String sort) {
-        Sort primary = sort == null ? Sort.by(Sort.Direction.DESC, "createdAt") : switch (sort) {
+        // 新着順は公開した日時で並べる（下書きの期間が長くても、公開したときに新着の先頭に出る）
+        Sort primary = sort == null ? Sort.by(Sort.Direction.DESC, "publishedAt") : switch (sort) {
             case "popular" -> Sort.by(Sort.Direction.DESC, "playCount");
             case "title" -> Sort.by(Sort.Direction.ASC, "title");
-            default -> Sort.by(Sort.Direction.DESC, "createdAt");
+            default -> Sort.by(Sort.Direction.DESC, "publishedAt");
         };
         return primary.and(Sort.by(Sort.Direction.ASC, "slug"));
     }

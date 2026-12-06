@@ -10,6 +10,10 @@
 -- ・max_score はゲームのスコアの上限（これを超えるスコアは登録しない。不正対策）。正直に遊んだ人がまず届かない値にする:
 --   終わりのあるゲームは理論上の最大、終わりのないゲームは上手な人が長時間遊んでも届かない値。根拠は各行の末尾に書く。ツールは NULL
 -- ・カテゴリ（puzzle / action / tool）は V9__seed_categories.sql で登録している
+-- ・各行の最後の値（published）は公開するかどうか。false なら下書き: 一覧・検索・サイトマップに出さず、URL を直接開いたときだけ見られる。
+--   新しいゲーム・ツールは false で登録し、本番で確かめてから true に変える。下書きから公開に変えると、公開した日時が入り
+--   （新着の先頭に出る）、下書きの間に試しに登録したスコアとプレイ回数は消える（doc-repo/03-api/api-design.md「下書き（限定公開）」）。
+--   公開したものを false に戻すと下書きに戻るが、もう一度公開したときにスコアがまた消えるので、ふつうは戻さない
 
 -- タグ
 INSERT INTO tags (slug, name)
@@ -23,8 +27,8 @@ SET name = EXCLUDED.name
 WHERE tags.name IS DISTINCT FROM EXCLUDED.name;
 
 -- ゲーム・ツール（ゲーム → ツールの順、それぞれ公開した順）
-INSERT INTO contents (category_id, slug, type, title, description, how_to_play, thumbnail_url, max_score)
-SELECT c.id, v.slug, v.type, v.title, v.description, v.how_to_play, v.thumbnail_url, v.max_score
+WITH v AS (
+SELECT *
 FROM (VALUES
     -- 2048
     ('puzzle', '2048', 'GAME', '2048', '同じ数字のタイルをぶつけて合体させ、「2048」のタイルを目指す定番の数字パズル。ルールはシンプルなのに奥が深く、ちょっとした空き時間にぴったり。PCは矢印キー、スマホはスワイプで遊べます。',
@@ -34,7 +38,7 @@ FROM (VALUES
 【操作】
 PC: 矢印キー / WASD でタイルを動かす
 スマホ: スワイプでタイルを動かす',
-     '/images/games/2048/main.png', 4000000),  -- max_score: 理論上の最大（約393万）
+     '/images/games/2048/main.png', 4000000, true),  -- max_score: 理論上の最大（約393万）
     -- スネーク
     ('action', 'snake', 'GAME', 'スネーク', 'リンゴを食べるたびに体が伸びるヘビを操作する、昔ながらのスネークゲーム。速く動いているほど1個の得点が高く、ステージが進むと障害物が増えていきます。PCは矢印キー、スマホはスワイプで遊べます。',
      'ヘビを操作してリンゴを食べると、体が伸びて得点が入ります。速く動いているときほど、1個の得点が高くなります。
@@ -44,7 +48,7 @@ PC: 矢印キー / WASD でタイルを動かす
 【操作】
 PC: 矢印キー / WASD で向きを変える ・ スペースで一時停止
 スマホ: スワイプで向きを変える',
-     '/images/games/snake/main.png', 13000),  -- max_score: 理論上の最大（盤面484マス × エサ1個最大25点 ≒ 12,100）
+     '/images/games/snake/main.png', 13000, true),  -- max_score: 理論上の最大（盤面484マス × エサ1個最大25点 ≒ 12,100）
     -- ブロック崩し
     ('action', 'breakout', 'GAME', 'ブロック崩し', 'パドルでボールを打ち返してブロックを全部壊す、定番のブロック崩し。続けて壊すとコンボで得点が最大5倍に。マルチボールや貫通などのアイテム、まとめて壊せる爆弾ブロックも登場します。',
      'パドルでボールを打ち返し、ブロックをすべて壊すとステージクリア。ボールを落とすとライフが減り、3回落とすとゲームオーバーです。
@@ -54,7 +58,7 @@ PC: 矢印キー / WASD で向きを変える ・ スペースで一時停止
 【操作】
 PC: マウス / ← → でパドルを動かす ・ クリック / ↑ でボールを発射 ・ スペースで一時停止
 スマホ: ドラッグでパドルを動かす ・ タップでボールを発射',
-     '/images/games/breakout/main.png', 1000000),  -- max_score: 終わりがない。1面最大約1万点 × 100面
+     '/images/games/breakout/main.png', 1000000, true),  -- max_score: 終わりがない。1面最大約1万点 × 100面
     -- ジュエルマッチ
     ('puzzle', 'jewel-match', 'GAME', 'ジュエルマッチ', '隣どうしの宝石を入れ替えて、同じ宝石を3つ以上そろえて消す60秒のパズル。連鎖や、ライン・ボム・レインボーの特殊な宝石で一気にスコアを稼ごう。スマホはスワイプ、PCはクリックで遊べます。',
      '隣どうしの宝石を入れ替えて、同じ宝石を縦か横に3つ以上そろえると消えます。制限時間は60秒。続けて消える連鎖で得点の倍率が上がります。
@@ -64,7 +68,7 @@ PC: マウス / ← → でパドルを動かす ・ クリック / ↑ でボ�
 【操作】
 PC: 宝石をクリックして隣をクリック（ドラッグでも可）で入れ替え ・ スペースで一時停止
 スマホ: スワイプで入れ替え（タップで選んで隣をタップでも可）',
-     '/images/games/jewel-match/main.png', 1000000),  -- max_score: 60秒（特殊な宝石で延長あり）。連鎖・フィーバー込みでも届かない値
+     '/images/games/jewel-match/main.png', 1000000, true),  -- max_score: 60秒（特殊な宝石で延長あり）。連鎖・フィーバー込みでも届かない値
     -- マインスイーパー
     ('puzzle', 'minesweeper', 'GAME', 'マインスイーパー', '数字を手がかりに地雷を避けてマスを開けていく、定番のマインスイーパー。最初の1マスは必ず安全で、どの盤面も勘に頼らず推理だけで解けます。スマホでも長押しで旗を立てられます。',
      'マスを開けると、周り8マスにある地雷の数が表示されます。数字を手がかりに地雷を避けて、地雷以外のマスをすべて開けるとステージクリア。地雷を踏むとゲームオーバーです。
@@ -74,7 +78,7 @@ PC: 宝石をクリックして隣をクリック（ドラッグでも可）で�
 【操作】
 PC: クリックで開ける ・ 右クリックで旗を立てる ・ 数字をクリックで周りをまとめて開ける ・ スペースで一時停止
 スマホ: タップで開ける ・ 長押しで旗を立てる（右上のボタンでタップの操作を切り替え） ・ 数字をタップで周りをまとめて開ける',
-     '/images/games/minesweeper/main.png', 500000),  -- max_score: 終わりがない。1面最大約1,800点。速い人が2時間（約200面）でも36万
+     '/images/games/minesweeper/main.png', 500000, true),  -- max_score: 終わりがない。1面最大約1,800点。速い人が2時間（約200面）でも36万
     -- ブロックドロップ
     ('action', 'block-drop', 'GAME', 'ブロックドロップ', '落ちてくるブロックを回して並べ、横一列をそろえて消す落ち物パズル。次のブロックが3つ見え、ホールドも使えます。10ライン消すごとに速くなるエンドレスで、ハイスコアに挑戦しよう。',
      '落ちてくるブロックを動かしたり回したりして、横一列をすき間なくそろえると消えます。積み上がってブロックが出てこられなくなったらゲームオーバー。
@@ -84,7 +88,7 @@ PC: クリックで開ける ・ 右クリックで旗を立てる ・ 数字を
 【操作】
 PC: ← → で移動 ・ ↑ / X で右回転 ・ Z で左回転 ・ ↓ で速く落とす ・ スペースで一気に落とす ・ C でホールド ・ P で一時停止
 スマホ: 画面下のボタンで操作（← → ↓ は押し続けると連続で動く）',
-     '/images/games/blockDrop/main.png', 10000000),  -- max_score: 終わりがない。レベルが上がるほど1列の点が増え続けるため大きめ
+     '/images/games/blockDrop/main.png', 10000000, true),  -- max_score: 終わりがない。レベルが上がるほど1列の点が増え続けるため大きめ
     -- エンドレスジャンプ
     ('action', 'endless-jump', 'GAME', 'エンドレスジャンプ', '自動で走り続けるキャラをジャンプさせ、トゲや穴、飛んでくる鳥をよけて進むランゲーム。長押しで高く跳べて、二段ジャンプも可能。進むほど速くなるコースで、どこまで行けるか挑戦しよう。',
      'キャラは自動で走り続けます。ジャンプでトゲや穴をよけて、できるだけ遠くまで進みましょう。トゲや鳥に触れる、穴に落ちる、壁にぶつかるとゲームオーバーです。
@@ -94,7 +98,7 @@ PC: ← → で移動 ・ ↑ / X で右回転 ・ Z で左回転 ・ ↓ で速
 【操作】
 PC: スペース / ↑ / クリックでジャンプ（長く押すと高く跳ぶ） ・ P で一時停止
 スマホ: 画面をタップでジャンプ（長く押すと高く跳ぶ）',
-     '/images/games/endlessJump/main.png', 2000000),  -- max_score: 終わりがない。最高速度でも1分1万点未満。3時間以上走り続けた分
+     '/images/games/endlessJump/main.png', 2000000, true),  -- max_score: 終わりがない。最高速度でも1分1万点未満。3時間以上走り続けた分
     -- ブロックパズル
     ('puzzle', 'block-puzzle', 'GAME', 'ブロックパズル', '3つのピースを8×8の盤面に置いて、縦か横の列をそろえて消すブロックパズル。時間制限がないので、置き場所をじっくり考えられます。続けて消すとコンボ、盤面を全部空にすると大きなボーナス。',
      '下に並んだ3つのピースを、8×8 の盤面にドラッグして置きます。横一列か縦一列がすき間なくそろうと消えます。行と列を同時に消すこともできます。
@@ -104,7 +108,7 @@ PC: スペース / ↑ / クリックでジャンプ（長く押すと高く跳�
 【操作】
 PC: 下のピースをドラッグして盤面に置く
 スマホ: 下のピースを指でドラッグして置く（ピースは指の少し上に表示されます）',
-     '/images/games/blockPuzzle/main.png', 5000000),  -- max_score: 終わりがない・時間制限なし。長く遊べるため大きめ
+     '/images/games/blockPuzzle/main.png', 5000000, true),  -- max_score: 終わりがない・時間制限なし。長く遊べるため大きめ
     -- ひとふで書き
     ('puzzle', 'one-stroke', 'GAME', 'ひとふで書き', 'スタートのマスから線を引いて、すべてのマスを1回ずつ通る一筆書きパズル。どの盤面も必ず解けるように作られています。制限時間内にステージをどんどんクリアしよう。頭の体操や脳トレにも。',
      '青い ● のマスから線を引き、壁（灰色のマス）以外のすべてのマスを1回ずつ通るとクリアです。線は上下左右のとなりのマスにだけ伸ばせます。
@@ -114,7 +118,7 @@ PC: 下のピースをドラッグして盤面に置く
 【操作】
 PC: ドラッグでなぞる（矢印キーでも進める・戻る） ・ 線の途中をクリックでそこから引き直し ・ スペースで一時停止
 スマホ: 指でなぞる ・ 来た道を戻ると線が消える ・ 線の途中をタップでそこから引き直し',
-     '/images/games/oneStroke/main.png', 1000000),  -- max_score: 終わりがない。1面最大約1,400点（マス＋残り時間）
+     '/images/games/oneStroke/main.png', 1000000, true),  -- max_score: 終わりがない。1面最大約1,400点（マス＋残り時間）
     -- スターシューター
     ('action', 'star-shooter', 'GAME', 'スターシューター', '弾は自動で撃つので、自機を動かして敵の弾をよけるだけの縦スクロールシューティング。5種類のボスや、ワイド・レーザー・ホーミングなどの武器が登場します。スマホは画面をなぞって操作できます。',
      '自機を動かして、敵の弾や体に当たらないようにしながら敵を倒します。弾は自動で撃ちます。自機の真ん中の白い点だけが当たり判定です。
@@ -131,7 +135,7 @@ PC: ドラッグでなぞる（矢印キーでも進める・戻る） ・ 線�
 【操作】
 PC: マウス / 矢印キー / WASD で移動（弾は自動で撃つ） ・ スペースで一時停止
 スマホ: 画面のどこかをなぞって移動（指が動いた分だけ動く・弾は自動で撃つ）',
-     '/images/games/starShooter/main.png', 3000000),  -- max_score: 終わりがない。1面2〜3万点 × 100面
+     '/images/games/starShooter/main.png', 3000000, true),  -- max_score: 終わりがない。1面2〜3万点 × 100面
     -- タイマー＆ストップウォッチ
     ('tool', 'timer-stopwatch', 'TOOL', 'タイマー＆ストップウォッチ', 'すぐ使えるタイマーとストップウォッチ。タイマーは1分〜30分のボタンで設定でき、時間になると音で知らせます。ストップウォッチは1/100秒まで計れてラップも記録。料理・勉強・筋トレに。',
      '上のタブで、タイマーとストップウォッチを切り替えます。
@@ -142,7 +146,7 @@ PC: マウス / 矢印キー / WASD で移動（弾は自動で撃つ） ・ ス
 【操作】
 PC: スペースでスタート / 一時停止（鳴っているアラームを止める） ・ R でリセット ・ L でラップ
 スマホ: 画面のボタンで操作',
-     '/images/tools/timerStopwatch/main.png', NULL),
+     '/images/tools/timerStopwatch/main.png', NULL, true),
     -- ルーレット
     ('tool', 'roulette', 'TOOL', 'ルーレット', '項目を入れて回すだけのルーレット。順番決め・席決め・ランチ決めに使えます。「はい／いいえ」「1〜6」などのプリセットや、当たった項目を外していくくじ引きモードもあります。',
      '「項目」の欄に、ルーレットに入れたいものを1つずつ入力します（2〜30個）。Enter で次の欄に進み、空の欄で Backspace を押すとその欄を消せます。複数行のテキストを貼り付けると、行ごとの項目に分かれます。
@@ -153,7 +157,7 @@ PC: スペースでスタート / 一時停止（鳴っているアラームを�
 【操作】
 PC: スペース / Enter で回す（項目の入力中を除く）
 スマホ: 盤面か「回す」ボタンをタップ',
-     '/images/tools/roulette/main.png', NULL),
+     '/images/tools/roulette/main.png', NULL, true),
     -- チーム分け・くじ引き
     ('tool', 'team-split', 'TOOL', 'チーム分け・くじ引き', '人数とチーム数を選んで、スマホを回して1人ずつくじを引くだけのチーム分け。名前の入力なしで、人数ぴったりにランダムに分けられます。名前で分けることもでき、結果はLINEに貼れます。',
      '【くじ引きで分ける】
@@ -163,14 +167,14 @@ PC: スペース / Enter で回す（項目の入力中を除く）
 メンバーの名前を1人ずつ入力し（Enter で次の欄へ、複数行の貼り付けにも対応）、チーム数か1チームの人数を決めて「チームに分ける」を押します。リーダーも決められ、結果はテキストでコピーして LINE などに貼れます。入れた名前はこのブラウザに保存されます（「すべて消す」で消せます）。
 
 効果音は右上のボタンでオン・オフできます。',
-     '/images/tools/teamSplit/main.png', NULL),
+     '/images/tools/teamSplit/main.png', NULL, true),
     -- 割り勘計算
     ('tool', 'warikan', 'TOOL', '割り勘計算', '合計金額と人数を入れるだけで、1人あたりの金額がすぐ分かる割り勘計算。100円・1000円単位の切り上げや、上司は多め・新人は少なめのように差をつけた割り勘にも対応。飲み会・旅行の精算に。',
      '合計金額と人数を入れると、すぐに1人あたりの金額を表示します（計算ボタンはありません）。
 「何円単位で集める？」（1円〜1000円）で選んだ単位に、1人あたりの金額を切り上げます。集めすぎた分は「余り」として表示します。
 「多めに払う人・少なめに払う人を決める」を開くと、「普通の人より 1,000円多く」「500円少なく」のように、金額の差で払う額を変えられます（上司と新人、大人と子どもなど）。
 結果は「コピー」で LINE などに貼り付けられます。入れた金額と設定は、このブラウザに保存されます。',
-     '/images/tools/warikan/main.png', NULL),
+     '/images/tools/warikan/main.png', NULL, true),
     -- 文字数カウンター
     ('tool', 'char-counter', 'TOOL', '文字数カウンター', '文章を貼り付けるだけで、文字数・空白を除いた文字数・原稿用紙の枚数がすぐ分かる文字数カウンター。「400字以内」「2000字以上」の指定に収まっているかもひと目で。レポートやESに。',
      '入力欄に文章を貼り付けるか、直接入力すると、すぐに文字数を表示します（「貼り付け」ボタンでも貼り付けられます）。
@@ -179,7 +183,7 @@ PC: スペース / Enter で回す（項目の入力中を除く）
 ・以上（レポートなど）：あと何文字か。届いたら緑で「達成！」
 そのほか、空白・改行を除いた文字数と、原稿用紙（20字×20行）に書いたときの枚数と行数も表示します。絵文字も1文字として数えます。
 入れた文章は保存されません（指定文字数だけ、このブラウザに保存されます）。',
-     '/images/tools/charCounter/main.png', NULL),
+     '/images/tools/charCounter/main.png', NULL, true),
     -- 日数計算
     ('tool', 'date-calc', 'TOOL', '日数計算', '2つの日付の間が何日あるか、◯日後・◯日前が何月何日・何曜日かをすぐ計算できる日数計算。当日を含めて数えることもできます。締め切り・記念日・旅行やイベントまでの日数に。',
      '上のタブで計算を切り替えます。
@@ -187,7 +191,7 @@ PC: スペース / Enter で回す（項目の入力中を除く）
 【◯日後・◯日前】基準の日と日数を入れ、「後」か「前」を選ぶと、その日付と曜日を表示します。7日・30日・100日・365日のボタンでもすぐ入れられます。
 どちらも、最初は今日の日付になっています（「今日」ボタンでいつでも戻せます）。
 「はじめの日（基準の日）も1日として数える」をオンにすると、当日を含めて数えます。たとえば1日から3日までは、オフなら2日、オンなら3日間です。',
-     '/images/tools/dateCalc/main.png', NULL),
+     '/images/tools/dateCalc/main.png', NULL, true),
     -- 和暦・西暦・年齢早見表
     ('tool', 'wareki', 'TOOL', '和暦・西暦・年齢早見表', '「平成◯年は西暦何年？」「◯年生まれは今何歳？」がすぐ分かる和暦・西暦の変換。令和・平成・昭和・大正・明治に対応し、年齢と干支の早見表付き。履歴書に書く入学・卒業の年も分かります。',
      '「西暦」か元号（令和・平成・昭和・大正・明治）を選んで年を入れると、西暦・和暦（H12 などの略号も）・その年に生まれた人の今年の年齢・干支を表示します。西暦と和暦の横のボタンで、書類やフォームに貼れるようにコピーできます。
@@ -195,8 +199,22 @@ PC: スペース / Enter で回す（項目の入力中を除く）
 「◯年生まれの学歴の年（履歴書用）」を開くと、その年に生まれた人の小学校入学から大学卒業までの年月を、西暦と和暦で表示します。1月1日〜4月1日生まれの人は「早生まれ」をオンにしてください。
 下の早見表には、1926年（昭和元年）から今年までの西暦・和暦・年齢・干支を並べています。行を押すと、その年を上に表示します。
 年齢は「今年の誕生日を迎えたあと」の年齢です（誕生日前の年齢も表示します）。',
-     '/images/tools/wareki/main.png', NULL)
-) AS v (category_slug, slug, type, title, description, how_to_play, thumbnail_url, max_score)
+     '/images/tools/wareki/main.png', NULL, true)
+) AS v (category_slug, slug, type, title, description, how_to_play, thumbnail_url, max_score, published)
+),
+-- 下書きから公開に変わるものは、下書きの間に試しに登録したスコアを消す（ランキングを空から始める）
+cleared_scores AS (
+    DELETE FROM scores s
+    USING contents ct, v
+    WHERE s.content_id = ct.id
+      AND ct.slug = v.slug
+      AND v.published
+      AND ct.published_at IS NULL
+)
+INSERT INTO contents (category_id, slug, type, title, description, how_to_play, thumbnail_url, max_score, published_at)
+SELECT c.id, v.slug, v.type, v.title, v.description, v.how_to_play, v.thumbnail_url, v.max_score,
+       CASE WHEN v.published THEN now() END
+FROM v
 JOIN categories c ON c.slug = v.category_slug
 ON CONFLICT (slug) DO UPDATE
 SET category_id = EXCLUDED.category_id,
@@ -206,9 +224,19 @@ SET category_id = EXCLUDED.category_id,
     how_to_play = EXCLUDED.how_to_play,
     thumbnail_url = EXCLUDED.thumbnail_url,
     max_score = EXCLUDED.max_score,
+    -- 公開のまま → 公開した日時はそのまま / 下書き → 公開: 今の日時 / 公開 → 下書き: 空
+    published_at = CASE
+        WHEN EXCLUDED.published_at IS NULL THEN NULL
+        ELSE COALESCE(contents.published_at, EXCLUDED.published_at)
+    END,
+    -- 下書きから公開に変わるものは、試しに遊んだ回数を数え直す
+    play_count = CASE
+        WHEN contents.published_at IS NULL AND EXCLUDED.published_at IS NOT NULL THEN 0
+        ELSE contents.play_count
+    END,
     updated_at = now()
-WHERE (contents.category_id, contents.type, contents.title, contents.description, contents.how_to_play, contents.thumbnail_url, contents.max_score)
-    IS DISTINCT FROM (EXCLUDED.category_id, EXCLUDED.type, EXCLUDED.title, EXCLUDED.description, EXCLUDED.how_to_play, EXCLUDED.thumbnail_url, EXCLUDED.max_score);
+WHERE (contents.category_id, contents.type, contents.title, contents.description, contents.how_to_play, contents.thumbnail_url, contents.max_score, contents.published_at IS NOT NULL)
+    IS DISTINCT FROM (EXCLUDED.category_id, EXCLUDED.type, EXCLUDED.title, EXCLUDED.description, EXCLUDED.how_to_play, EXCLUDED.thumbnail_url, EXCLUDED.max_score, EXCLUDED.published_at IS NOT NULL);
 
 -- タグの付け方（コンテンツの slug, タグの slug）
 INSERT INTO content_tags (content_id, tag_id)

@@ -84,6 +84,13 @@ public class Content {
     @Builder.Default
     private Integer favoriteCount = 0;
 
+    /**
+     * 公開した日時。null なら下書き（一覧・検索に出さず、URL を直接開いたときだけ見られる）。
+     * 値は R__contents.sql で決めるため、アプリからは書き込まない
+     */
+    @Column(name = "published_at", insertable = false, updatable = false)
+    private OffsetDateTime publishedAt;
+
     @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false)
     private OffsetDateTime createdAt;

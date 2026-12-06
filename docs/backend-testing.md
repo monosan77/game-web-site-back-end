@@ -12,7 +12,7 @@ make test   # compose の app コンテナで ./gradlew test を実行する
   - `test` ジョブ: back-end のテスト
   - `e2e` ジョブ: この back-end を docker compose で起動し、**front-end の main** の E2E（Playwright）を実行する。back-end の変更で画面が壊れていないかを確かめる
 - 脆弱性のチェックは `.github/workflows/security.yml`（PR・毎週月曜・手動）。本番のイメージを Trivy でスキャンし、critical・high（修正版のあるもの）があれば失敗にする。デプロイの条件には入れていない（新しい脆弱性はコードを変えなくても見つかるため）
-- `e2e` ジョブは front-end の同じ名前のブランチではなく、いつも main を使う。新しいゲーム・ツールを `R__contents.sql` に登録する PR は、front-end の main に本体が入るまで「準備中」で失敗する（front-end → back-end の順にマージすることを CI が守らせる）。front-end をマージしたあとで、back-end の PR の CI を Re-run する
+- `e2e` ジョブは front-end の同じ名前のブランチではなく、いつも main を使う。新しいゲーム・ツールは `R__contents.sql` に下書き（`false`）で登録するため、本体がまだ front-end の main になくても通る（下書きは一覧に出ないので E2E の対象にならない）。公開（`true`）にする PR は、front-end の main に本体が入るまで「準備中」で失敗する（本体より先に公開しないことを CI が守らせる）
 
 ## テストの種類
 

@@ -15,6 +15,11 @@ public final class ContentSpecifications {
     private ContentSpecifications() {
     }
 
+    /** 公開しているもの（下書きを除く） */
+    public static Specification<Content> isPublished() {
+        return (root, query, cb) -> cb.isNotNull(root.get("publishedAt"));
+    }
+
     public static Specification<Content> hasType(ContentType type) {
         return (root, query, cb) -> type == null ? null : cb.equal(root.get("type"), type);
     }
