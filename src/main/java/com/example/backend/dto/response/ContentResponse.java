@@ -15,6 +15,8 @@ public record ContentResponse(
         Integer playCount,
         Integer favoriteCount,
         boolean recommended,
-        OffsetDateTime createdAt
+        OffsetDateTime createdAt,
+        /** 公開した日時。一覧では null にならない（下書きは出さない）。プロフィールのお気に入り・遊んだものでは、下書きなら null */
+        OffsetDateTime publishedAt
 ) {
 }

@@ -18,6 +18,8 @@ public record ContentDetailResponse(
         Integer playCount,
         Integer favoriteCount,
         OffsetDateTime createdAt,
+        /** 公開した日時。下書きなら null */
+        OffsetDateTime publishedAt,
         boolean isFavorite,
         Integer myBestScore,
         Integer myRank
