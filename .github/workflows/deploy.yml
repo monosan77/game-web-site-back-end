@@ -47,12 +47,19 @@ jobs:
       - name: Log in to ECR
         run: aws ecr get-login-password | docker login --username AWS --password-stdin "${ECR_REPOSITORY%%/*}"
 
+      # 同じコミットをもう一度デプロイするとき（Run workflow で手動で動かしたときなど）は、イメージがすでにある。
+      # ECR はタグを上書きできない設定なので、ビルドと push を飛ばして、そのイメージを使う
       - name: Build and push image
         id: image
         run: |
           IMAGE="$ECR_REPOSITORY:${GITHUB_SHA::7}"
-          docker build --target production --provenance=false -t "$IMAGE" .
-          docker push "$IMAGE"
+          if aws ecr batch-get-image --repository-name "${ECR_REPOSITORY#*/}" --image-ids imageTag="${GITHUB_SHA::7}" \
+              --query 'images[0].imageId.imageTag' --output text | grep -q "${GITHUB_SHA::7}"; then
+            echo "イメージ $IMAGE はすでにあるので、ビルドを飛ばす"
+          else
+            docker build --target production --provenance=false -t "$IMAGE" .
+            docker push "$IMAGE"
+          fi
           echo "image=$IMAGE" >> "$GITHUB_OUTPUT"
 
       # 最新のタスク定義のイメージだけを差し替えて新しいリビジョンを登録する
