@@ -1,12 +1,12 @@
-# PlayHub（back-end）
+# ピコプラ（back-end）
 
-ブラウザだけで遊べるミニゲームと、日常で使える便利ツールを集めたサイト **PlayHub** の back-end（API サーバー）です。
+ブラウザだけで遊べるミニゲームと、日常で使える便利ツールを集めたサイト **ピコプラ** の back-end（API サーバー）です。
 ゲーム・ツールの情報、ランキング、ログイン、お気に入りなどを API で提供します。
 
-- サイト: https://playhub-jp.com （一般公開の準備中です）
+- サイト: https://pikopla.com （2026年12月に PlayHub から改名）
 - front-end（Next.js）: [monosan77/game-web-site-front-end](https://github.com/monosan77/game-web-site-front-end)
 
-<img src="https://raw.githubusercontent.com/monosan77/game-web-site-front-end/main/docs/images/list-pc.png" width="640" alt="PlayHub のゲーム・ツールの一覧">
+<img src="https://raw.githubusercontent.com/monosan77/game-web-site-front-end/main/docs/images/list-pc.png" width="640" alt="ピコプラのゲーム・ツールの一覧">
 
 ## 主な機能（API）
 
