@@ -6,6 +6,7 @@
 make test   # compose の app コンテナで ./gradlew test を実行する
 ```
 
+- クラウド（Claude アプリの Code タブ）では、app のイメージがビルドできないため `make test-host`（ホストの JDK で `./gradlew test`）を使う（doc-repo の 05-workflow/workflow.md）
 - DB を使うテストは **Testcontainers** でテスト専用の Postgres（本番と同じ `postgres:17-alpine`）を立てる。開発用 DB（compose の `db`）は使わない
 - そのため app コンテナにはホストの Docker ソケットを渡している（`docker-compose.yml`）
 - CI では PR ごとに `.github/workflows/test.yml` が動く。main への push では、テストが通ったときだけ `deploy.yml` がデプロイする
