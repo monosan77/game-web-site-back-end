@@ -53,6 +53,36 @@ class ContentApiTest extends ApiTestBase {
     }
 
     @Test
+    void ツールの詳細によくある質問と更新日時が入り_ないものは空配列() throws Exception {
+        mockMvc.perform(get("/api/v1/contents/{slug}", TOOL_SLUG))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.faq.length()", greaterThan(0)))
+                .andExpect(jsonPath("$.faq[0].question").isNotEmpty())
+                .andExpect(jsonPath("$.faq[0].answer").isNotEmpty())
+                .andExpect(jsonPath("$.updatedAt").isNotEmpty());
+
+        mockMvc.perform(get("/api/v1/contents/{slug}", GAME_SLUG))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.faq.length()").value(0));
+    }
+
+    @Test
+    void 一覧に更新日時が入り_遊ばれても変わらない() throws Exception {
+        String before = jdbcTemplate.queryForObject(
+                "SELECT updated_at::text FROM contents WHERE slug = ?", String.class, GAME_SLUG);
+
+        mockMvc.perform(post("/api/v1/contents/{slug}/plays", GAME_SLUG).with(csrf()))
+                .andExpect(status().isNoContent());
+
+        mockMvc.perform(get("/api/v1/contents").param("size", "100"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.contents[0].updatedAt").isNotEmpty());
+        String after = jdbcTemplate.queryForObject(
+                "SELECT updated_at::text FROM contents WHERE slug = ?", String.class, GAME_SLUG);
+        org.assertj.core.api.Assertions.assertThat(after).isEqualTo(before);
+    }
+
+    @Test
     void 存在しないslugは404() throws Exception {
         mockMvc.perform(get("/api/v1/contents/{slug}", "no-such-game"))
                 .andExpect(status().isNotFound())

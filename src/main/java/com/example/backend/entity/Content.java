@@ -25,7 +25,9 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 import org.hibernate.annotations.CreationTimestamp;
+import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.annotations.UpdateTimestamp;
+import org.hibernate.type.SqlTypes;
 
 @Entity
 @Table(name = "contents")
@@ -59,6 +61,11 @@ public class Content {
 
     @Column(name = "how_to_play", columnDefinition = "TEXT")
     private String howToPlay;
+
+    /** よくある質問（登録した順）。値は R__contents.sql で決めるため、アプリからは書き込まない。ないときは null */
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = "faq", columnDefinition = "jsonb", insertable = false, updatable = false)
+    private List<FaqItem> faq;
 
     @ManyToMany(fetch = FetchType.LAZY)
     @JoinTable(
@@ -95,6 +102,7 @@ public class Content {
     @Column(name = "created_at", nullable = false, updatable = false)
     private OffsetDateTime createdAt;
 
+    /** 中身（説明・遊び方・よくある質問など）を変えた日時。プレイ回数・お気に入り数の増減（一括の UPDATE）では変わらない */
     @UpdateTimestamp
     @Column(name = "updated_at", nullable = false)
     private OffsetDateTime updatedAt;
