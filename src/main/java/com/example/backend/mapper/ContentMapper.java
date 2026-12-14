@@ -17,6 +17,8 @@ public interface ContentMapper {
     @Mapping(target = "isFavorite", source = "isFavorite")
     @Mapping(target = "myBestScore", source = "myBestScore")
     @Mapping(target = "myRank", source = "myRank")
+    // よくある質問がないときは null ではなく空配列にする（api-design.md）
+    @Mapping(target = "faq", source = "content.faq", defaultExpression = "java(java.util.List.of())")
     ContentDetailResponse toDetailResponse(Content content, boolean isFavorite, Integer myBestScore, Integer myRank);
 
     FavoriteResponse toFavoriteResponse(Content content);
