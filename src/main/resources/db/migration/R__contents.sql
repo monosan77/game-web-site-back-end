@@ -26,6 +26,15 @@ ON CONFLICT (slug) DO UPDATE
 SET name = EXCLUDED.name
 WHERE tags.name IS DISTINCT FROM EXCLUDED.name;
 
+-- 消したゲーム・ツール。参照している行を先に消してから消す
+-- ・dot-connect（ドットつなぎ）: 下書きのまま、ドロップコンボ（drop-combo）に作り変えた
+DELETE FROM scores WHERE content_id IN (SELECT id FROM contents WHERE slug IN ('dot-connect'));
+DELETE FROM favorites WHERE content_id IN (SELECT id FROM contents WHERE slug IN ('dot-connect'));
+DELETE FROM play_histories WHERE content_id IN (SELECT id FROM contents WHERE slug IN ('dot-connect'));
+DELETE FROM recommended_contents WHERE content_id IN (SELECT id FROM contents WHERE slug IN ('dot-connect'));
+DELETE FROM content_tags WHERE content_id IN (SELECT id FROM contents WHERE slug IN ('dot-connect'));
+DELETE FROM contents WHERE slug IN ('dot-connect');
+
 -- ゲーム・ツール（ゲーム → ツールの順、それぞれ公開した順）
 WITH v AS (
 SELECT *
@@ -366,20 +375,20 @@ PC: 数字をドラッグで四角く囲み、合計が10なら離すと消え�
 PC: ドラッグでサッとなぞって野菜を切る（爆弾は切らない） ・ スペースで一時停止
 スマホ: 指でサッとなぞって野菜を切る（爆弾は切らない）',
      '/images/games/spatto-giri/main.png', 10000000, true),  -- max_score: 終わりがない。いちばん難しくなってからも、飛んでくるのは1秒に約3.5個で、全部を連斬りにしても1分約4,200点。10時間で約250万点
-    -- ドットつなぎ
-    ('puzzle', 'dot-connect', 'GAME', 'ドットつなぎ', '同じ色のドットをなぞってつなげて消す、30手のパズルゲーム。線を輪にして閉じると、その色が盤面から全部消える。どこをつなぐと次が楽になるか考えて高得点を狙おう。無料でブラウザですぐ遊べます。',
-     '6×6 の盤面に、5色のドットが並んでいます。同じ色のドットを、たて・よこにとなり合うように2個以上なぞってつなぎ、指を離すと消えます（ななめにはつなげません）。
-消えたところには上のドットが落ち、空いたところに新しいドットが入ってきます。
-線を輪にして閉じる（四角く囲む）と、盤面にあるその色のドットが全部消えます。
-30手で終わりです。つなげるところがなくなったら、自動で並べ替えます。
+    -- ドロップコンボ
+    ('puzzle', 'drop-combo', 'GAME', 'ドロップコンボ', 'ドロップを指でつかんで自由に動かし、同じ色を3つ以上並べて消す90秒のパズルゲーム。一度にたくさん並べてコンボをつなぎ、L字・十字・3×3の形で消すと高得点。無料でブラウザですぐ遊べます。',
+     '6×6 の盤面に、5色のドロップが並んでいます。ドロップを1つつかんで動かすと、通ったところのドロップと入れ替わります（たて・よこに動きます）。
+指を離すと、同じ色がたて・よこに3つ以上並んだところが消えます。消えたところには上のドロップが落ち、新しいドロップが入ってきます。落ちてきてそろった分も消えます。
+1回の操作は、ドロップを動かし始めてから10秒まで。制限時間は90秒で、消えている間は時間が止まります。
 
 【点数】
-消したドット1個ごとに 10 点。
+消えたかたまり1つが1コンボ。（消した数 × 10点 ＋ 形のボーナス）×（1 ＋ 0.25 ×（コンボ数 − 1））が1回の操作の点になります。
+形のボーナス: 4個 +20 ・ 5個一列 +100 ・ L字 +150 ・ T字 +150 ・ 十字 +300 ・ 3×3 +500
 
 【操作】
-PC: 同じ色のドットをドラッグでつなぎ、離すと消える ・ 輪にするとその色が全部消える
-スマホ: 同じ色のドットを指でなぞってつなぎ、離すと消える ・ 輪にするとその色が全部消える',
-     '/images/games/dot-connect/main.png', 11000, false),  -- max_score: 終わりのあるゲーム。1手で消えるのは多くても盤面の36個なので、30手 × 36個 × 10点 = 10,800点が上限
+PC: ドロップをドラッグで動かす ・ スペースで一時停止
+スマホ: ドロップを指でつかんで動かす',
+     '/images/games/drop-combo/main.png', 1000000, false),  -- max_score: 90秒（消えている間は止まる）。上手な人の見積もりで1回 2,000点前後 × 20〜30回で数万点。速く操作し続けても届かない値
     -- タイマー＆ストップウォッチ
     ('tool', 'timer-stopwatch', 'TOOL', 'タイマー＆ストップウォッチ', 'すぐ使えるオンラインのタイマー（キッチンタイマー）とストップウォッチ。タイマーは1分〜30分のボタンで設定でき、時間になると音で知らせます。ストップウォッチは1/100秒まで計れてラップも記録。料理・勉強・筋トレに。',
      '上のタブで、タイマーとストップウォッチを切り替えます。
