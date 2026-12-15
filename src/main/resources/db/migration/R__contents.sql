@@ -26,15 +26,6 @@ ON CONFLICT (slug) DO UPDATE
 SET name = EXCLUDED.name
 WHERE tags.name IS DISTINCT FROM EXCLUDED.name;
 
--- 消したゲーム・ツール。参照している行を先に消してから消す
--- ・dot-connect（ドットつなぎ）: 下書きのまま、ドロップコンボ（drop-combo）に作り変えた
-DELETE FROM scores WHERE content_id IN (SELECT id FROM contents WHERE slug IN ('dot-connect'));
-DELETE FROM favorites WHERE content_id IN (SELECT id FROM contents WHERE slug IN ('dot-connect'));
-DELETE FROM play_histories WHERE content_id IN (SELECT id FROM contents WHERE slug IN ('dot-connect'));
-DELETE FROM recommended_contents WHERE content_id IN (SELECT id FROM contents WHERE slug IN ('dot-connect'));
-DELETE FROM content_tags WHERE content_id IN (SELECT id FROM contents WHERE slug IN ('dot-connect'));
-DELETE FROM contents WHERE slug IN ('dot-connect');
-
 -- ゲーム・ツール（ゲーム → ツールの順、それぞれ公開した順）
 WITH v AS (
 SELECT *
@@ -375,6 +366,20 @@ PC: 数字をドラッグで四角く囲み、合計が10なら離すと消え�
 PC: ドラッグでサッとなぞって野菜を切る（爆弾は切らない） ・ スペースで一時停止
 スマホ: 指でサッとなぞって野菜を切る（爆弾は切らない）',
      '/images/games/spatto-giri/main.png', 10000000, true),  -- max_score: 終わりがない。いちばん難しくなってからも、飛んでくるのは1秒に約3.5個で、全部を連斬りにしても1分約4,200点。10時間で約250万点
+    -- ドットつなぎ（下書き。ドロップコンボに作り変えた。front-end の本体を消してから、ドロップコンボを公開するときに DELETE で消す）
+    ('puzzle', 'dot-connect', 'GAME', 'ドットつなぎ', '同じ色のドットをなぞってつなげて消す、30手のパズルゲーム。線を輪にして閉じると、その色が盤面から全部消える。どこをつなぐと次が楽になるか考えて高得点を狙おう。無料でブラウザですぐ遊べます。',
+     '6×6 の盤面に、5色のドットが並んでいます。同じ色のドットを、たて・よこにとなり合うように2個以上なぞってつなぎ、指を離すと消えます（ななめにはつなげません）。
+消えたところには上のドットが落ち、空いたところに新しいドットが入ってきます。
+線を輪にして閉じる（四角く囲む）と、盤面にあるその色のドットが全部消えます。
+30手で終わりです。つなげるところがなくなったら、自動で並べ替えます。
+
+【点数】
+消したドット1個ごとに 10 点。
+
+【操作】
+PC: 同じ色のドットをドラッグでつなぎ、離すと消える ・ 輪にするとその色が全部消える
+スマホ: 同じ色のドットを指でなぞってつなぎ、離すと消える ・ 輪にするとその色が全部消える',
+     '/images/games/dot-connect/main.png', 11000, false),  -- max_score: 終わりのあるゲーム。1手で消えるのは多くても盤面の36個なので、30手 × 36個 × 10点 = 10,800点が上限
     -- ドロップコンボ
     ('puzzle', 'drop-combo', 'GAME', 'ドロップコンボ', 'ドロップを指でつかんで自由に動かし、同じ色を3つ以上並べて消す90秒のパズルゲーム。一度にたくさん並べてコンボをつなぎ、L字・十字・3×3の形で消すと高得点。無料でブラウザですぐ遊べます。',
      '6×6 の盤面に、5色のドロップが並んでいます。ドロップを1つつかんで動かすと、通ったところのドロップと入れ替わります（たて・よこに動きます）。
