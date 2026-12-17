@@ -53,6 +53,16 @@ class AuthApiTest extends ApiTestBase {
     }
 
     @Test
+    void 使えないニックネームでは登録できない() throws Exception {
+        mockMvc.perform(post("/api/v1/auth/register")
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(json(Map.of("email", "ng@example.com", "password", PASSWORD, "nickname", "ピコプラ公式"))))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("この名前は使えません。別の名前にしてください"));
+    }
+
+    @Test
     void パスワードが違うとログインできない() throws Exception {
         register("wrong@example.com", PASSWORD, "まちがい");
 

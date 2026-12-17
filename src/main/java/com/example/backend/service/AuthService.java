@@ -57,10 +57,12 @@ public class AuthService {
     private final ScoreRepository scoreRepository;
     private final PlayHistoryRepository playHistoryRepository;
     private final ContentRepository contentRepository;
+    private final NicknamePolicy nicknamePolicy;
 
     @Transactional
     public void register(RegisterRequest request, Optional<String> clientIp) {
         loginRateLimiter.beforeRegister(clientIp);
+        nicknamePolicy.check(request.nickname().strip());
         if (userRepository.existsByEmail(request.email())) {
             throw new BusinessException(ErrorCode.EMAIL_ALREADY_EXISTS);
         }
@@ -68,7 +70,7 @@ public class AuthService {
                 .email(request.email())
                 .passwordHash(passwordEncoder.encode(request.password()))
                 .provider(AuthProvider.EMAIL)
-                .nickname(request.nickname())
+                .nickname(request.nickname().strip())
                 .build();
         userRepository.save(user);
     }

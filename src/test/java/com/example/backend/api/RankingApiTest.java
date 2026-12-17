@@ -41,6 +41,30 @@ class RankingApiTest extends ApiTestBase {
     }
 
     @Test
+    void れい点はランキングに載せず_遊んだ記録だけ残す() throws Exception {
+        LoginUser user = registerAndLogin("れいてん");
+
+        mockMvc.perform(user.auth(post("/api/v1/contents/{slug}/scores", GAME_SLUG))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(json(Map.of("score", 0))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.rank").doesNotExist());
+
+        mockMvc.perform(get("/api/v1/contents/{slug}/ranking", GAME_SLUG))
+                .andExpect(jsonPath("$.rankings.length()").value(0))
+                .andExpect(jsonPath("$.pagination.totalCount").value(0));
+        Integer histories = jdbcTemplate.queryForObject("SELECT COUNT(*) FROM play_histories", Integer.class);
+        org.assertj.core.api.Assertions.assertThat(histories).isEqualTo(1);
+
+        // 前に点数を出していれば、0点のときもその順位を返す
+        submitScore(user, 50).andExpect(jsonPath("$.rank").value(1));
+        mockMvc.perform(user.auth(post("/api/v1/contents/{slug}/scores", GAME_SLUG))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(json(Map.of("score", 0))))
+                .andExpect(jsonPath("$.rank").value(1));
+    }
+
+    @Test
     void ログインしていないとスコアを登録できない() throws Exception {
         mockMvc.perform(post("/api/v1/contents/{slug}/scores", GAME_SLUG)
                         .with(csrf())

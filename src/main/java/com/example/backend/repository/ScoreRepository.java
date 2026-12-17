@@ -14,27 +14,33 @@ public interface ScoreRepository extends JpaRepository<Score, UUID> {
     @Query("SELECT MAX(s.score) FROM Score s WHERE s.user.id = :userId AND s.content.id = :contentId")
     Optional<Integer> findBestScore(@Param("userId") UUID userId, @Param("contentId") UUID contentId);
 
+    @Query("SELECT MAX(s.score) FROM Score s WHERE s.guest.id = :guestId AND s.content.id = :contentId")
+    Optional<Integer> findGuestBestScore(@Param("guestId") UUID guestId, @Param("contentId") UUID contentId);
+
+    // ランキングはユーザーとゲストを同じ表に並べる。COALESCE(user_id, guest_id) を1人とする
     @Query(value = """
             SELECT COUNT(*) FROM (
-                SELECT user_id, MAX(score) AS best_score
+                SELECT MAX(score) AS best_score
                 FROM scores
                 WHERE content_id = :contentId
-                GROUP BY user_id
+                GROUP BY COALESCE(user_id, guest_id)
             ) t
             WHERE t.best_score > :score
             """, nativeQuery = true)
     long countUsersWithBetterScore(@Param("contentId") UUID contentId, @Param("score") int score);
 
     @Query(value = """
-            SELECT u.nickname AS nickname, u.icon_url AS iconUrl, best.best_score AS bestScore
+            SELECT COALESCE(u.nickname, g.nickname) AS nickname, u.icon_url AS iconUrl,
+                   best.best_score AS bestScore, (best.guest_id IS NOT NULL) AS isGuest
             FROM (
-                SELECT user_id, MAX(score) AS best_score
+                SELECT user_id, guest_id, MAX(score) AS best_score
                 FROM scores
                 WHERE content_id = :contentId
-                GROUP BY user_id
+                GROUP BY user_id, guest_id
             ) best
-            JOIN users u ON u.id = best.user_id
-            ORDER BY best.best_score DESC
+            LEFT JOIN users u ON u.id = best.user_id
+            LEFT JOIN guests g ON g.id = best.guest_id
+            ORDER BY best.best_score DESC, COALESCE(best.user_id, best.guest_id)
             LIMIT :limit OFFSET :offset
             """, nativeQuery = true)
     List<RankingEntryProjection> findRanking(
@@ -43,7 +49,7 @@ public interface ScoreRepository extends JpaRepository<Score, UUID> {
             @Param("offset") int offset
     );
 
-    @Query(value = "SELECT COUNT(DISTINCT user_id) FROM scores WHERE content_id = :contentId", nativeQuery = true)
+    @Query(value = "SELECT COUNT(DISTINCT COALESCE(user_id, guest_id)) FROM scores WHERE content_id = :contentId", nativeQuery = true)
     long countDistinctUsers(@Param("contentId") UUID contentId);
 
     @Query("SELECT s.content.id AS contentId, MAX(s.score) AS bestScore FROM Score s WHERE s.user.id = :userId GROUP BY s.content.id")

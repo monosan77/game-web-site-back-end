@@ -80,7 +80,8 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(HttpMethod.GET, "/api/v1/contents/**", "/api/v1/categories/**").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/v1/auth/register", "/api/v1/auth/login",
-                                "/api/v1/auth/refresh", "/api/v1/auth/logout", "/api/v1/contents/*/plays")
+                                "/api/v1/auth/refresh", "/api/v1/auth/logout", "/api/v1/contents/*/plays",
+                                "/api/v1/contents/*/guest-scores")
                         .permitAll()
                         .requestMatchers(HttpMethod.GET, OAUTH2_AUTHORIZATION_BASE_URI + "/**",
                                 OAUTH2_REDIRECTION_BASE_URI)

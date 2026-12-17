@@ -38,9 +38,14 @@ rate-limit:
   register-per-ip:
     max-attempts: 5
     window: 1h
-  # 同じユーザーのスコアの登録（すぐにゲームオーバーになってやり直す遊び方でも引っかからない回数にする）
+  # 同じユーザー（ゲストは同じゲストの ID）のスコアの登録（すぐにゲームオーバーになってやり直す遊び方でも引っかからない回数にする）
   score-per-user:
     max-attempts: 20
+    window: 1m
+  # 同じ IP アドレスからのゲストのスコアの登録（ゲストの ID を作り直して回数の制限を逃れるのを防ぐ。
+  # 同じ回線の家族・学校でも引っかからないよう、1人分より多めにする）
+  guest-score-per-ip:
+    max-attempts: 60
     window: 1m
 
 jwt:

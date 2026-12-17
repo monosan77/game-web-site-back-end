@@ -59,7 +59,7 @@ abstract class ApiTestBase {
     /** テストごとに、ユーザーが操作した結果（ユーザー・スコア・お気に入りなど）を消して空の状態から始める */
     @BeforeEach
     void cleanDatabase() {
-        jdbcTemplate.execute("TRUNCATE users, refresh_tokens, favorites, scores, play_histories CASCADE");
+        jdbcTemplate.execute("TRUNCATE users, refresh_tokens, favorites, scores, guests, play_histories CASCADE");
         jdbcTemplate.update("UPDATE contents SET play_count = 0, favorite_count = 0");
         // ログイン・登録の試行回数も数え直す
         loginRateLimiter.clear();
