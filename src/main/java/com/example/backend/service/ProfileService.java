@@ -38,6 +38,7 @@ public class ProfileService {
     private final ContentRepository contentRepository;
     private final RecommendedContentRepository recommendedContentRepository;
     private final ContentMapper contentMapper;
+    private final NicknamePolicy nicknamePolicy;
 
     @Transactional(readOnly = true)
     public ProfileResponse getProfile(UUID userId) {
@@ -88,7 +89,12 @@ public class ProfileService {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND));
 
-        user.setNickname(request.nickname().strip());
+        String nickname = request.nickname().strip();
+        // 前と同じ名前のまま自己紹介だけ変えるときは確かめない（Google の名前など、前からの名前で保存できなくならないように）
+        if (!nickname.equals(user.getNickname())) {
+            nicknamePolicy.check(nickname);
+        }
+        user.setNickname(nickname);
         // 空文字は未設定（null）として保存する
         user.setBio(request.bio() == null || request.bio().isBlank() ? null : request.bio().strip());
         userRepository.save(user);

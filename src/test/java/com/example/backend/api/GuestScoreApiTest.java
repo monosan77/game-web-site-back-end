@@ -75,6 +75,19 @@ class GuestScoreApiTest extends ApiTestBase {
     }
 
     @Test
+    void 不適切な名前や0点は登録できない() throws Exception {
+        submitGuest(UUID.randomUUID(), "ﾊﾞｰｶ", 100).andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errorCode").value("INVALID_INPUT"))
+                .andExpect(jsonPath("$.message").value("この名前は使えません。別の名前にしてください"));
+        submitGuest(UUID.randomUUID(), "ピコプラ運営", 100).andExpect(status().isBadRequest());
+        submitGuest(UUID.randomUUID(), "ふつうの名前", 0).andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("0点はランキングに登録できません"));
+
+        mockMvc.perform(get("/api/v1/contents/{slug}/ranking", GAME_SLUG))
+                .andExpect(jsonPath("$.rankings.length()").value(0));
+    }
+
+    @Test
     void ゲストIDがないと登録できない() throws Exception {
         mockMvc.perform(post("/api/v1/contents/{slug}/guest-scores", GAME_SLUG)
                         .with(csrf())
@@ -99,7 +112,7 @@ class GuestScoreApiTest extends ApiTestBase {
     @Test
     void 同じゲストの送信は1分間に20回まで() throws Exception {
         UUID guest = UUID.randomUUID();
-        for (int i = 0; i < 20; i++) {
+        for (int i = 1; i <= 20; i++) {
             submitGuest(guest, "連打", i).andExpect(status().isOk());
         }
         submitGuest(guest, "連打", 21).andExpect(status().isTooManyRequests())

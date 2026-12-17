@@ -86,6 +86,12 @@ class FavoriteAndProfileApiTest extends ApiTestBase {
         updateProfile(user, "変更後", "   ").andExpect(status().isOk());
         mockMvc.perform(get("/api/v1/profile").cookie(user.cookies()))
                 .andExpect(jsonPath("$.bio").doesNotExist());
+
+        // 使えないニックネームには変えられない
+        updateProfile(user, "fuck", "よろしく").andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("この名前は使えません。別の名前にしてください"));
+        mockMvc.perform(get("/api/v1/profile").cookie(user.cookies()))
+                .andExpect(jsonPath("$.nickname").value("変更後"));
     }
 
     @Test

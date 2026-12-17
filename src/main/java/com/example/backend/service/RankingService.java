@@ -35,6 +35,7 @@ public class RankingService {
     private final PlayHistoryRepository playHistoryRepository;
     private final UserRepository userRepository;
     private final GuestRepository guestRepository;
+    private final NicknamePolicy nicknamePolicy;
     private final ScoreGuard scoreGuard;
 
     // ゲストの名前の長さ（前後の空白を除いて数える）
@@ -48,20 +49,24 @@ public class RankingService {
 
         User userRef = userRepository.getReferenceById(userId);
 
-        scoreRepository.save(Score.builder()
-                .user(userRef)
-                .content(content)
-                .score(score)
-                .build());
+        // 0点はランキングに載せない（スコアは保存せず、遊んだ記録だけ残す）
+        if (score > 0) {
+            scoreRepository.save(Score.builder()
+                    .user(userRef)
+                    .content(content)
+                    .score(score)
+                    .build());
+        }
         playHistoryRepository.save(PlayHistory.builder()
                 .user(userRef)
                 .content(content)
                 .build());
         // プレイ回数はプレイ画面を開いたとき（ContentService.recordPlay）に数えるので、ここでは増やさない
 
-        int bestScore = scoreRepository.findBestScore(userId, content.getId()).orElse(score);
-        int rank = (int) scoreRepository.countUsersWithBetterScore(content.getId(), bestScore) + 1;
-
+        // ランキングに載っていない（0点しか出していない）ときは null
+        Integer rank = scoreRepository.findBestScore(userId, content.getId())
+                .map(best -> (int) scoreRepository.countUsersWithBetterScore(content.getId(), best) + 1)
+                .orElse(null);
         return new ScoreResponse(rank);
     }
 
@@ -73,6 +78,10 @@ public class RankingService {
         if (nickname.isEmpty() || nickname.codePointCount(0, nickname.length()) > GUEST_NICKNAME_MAX_LENGTH
                 || nickname.codePoints().anyMatch(Character::isISOControl)) {
             throw new BusinessException(ErrorCode.INVALID_INPUT, "名前は1〜20文字で入力してください");
+        }
+        nicknamePolicy.check(nickname);
+        if (score <= 0) {
+            throw new BusinessException(ErrorCode.INVALID_INPUT, "0点はランキングに登録できません");
         }
         Content content = findGame(slug);
         scoreGuard.checkGuest(content, guestId, clientIp, score);

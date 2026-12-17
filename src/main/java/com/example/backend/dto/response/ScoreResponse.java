@@ -1,4 +1,5 @@
 package com.example.backend.dto.response;
 
-public record ScoreResponse(int rank) {
+/** rank はベストスコアでの順位。ランキングに載っていない（0点しか出していない）ときは null */
+public record ScoreResponse(Integer rank) {
 }
