@@ -1,10 +1,13 @@
 package com.example.backend.controller;
 
+import com.example.backend.dto.request.GuestScoreRequest;
 import com.example.backend.dto.request.ScoreRequest;
 import com.example.backend.dto.response.RankingListResponse;
 import com.example.backend.dto.response.ScoreResponse;
+import com.example.backend.security.ClientIp;
 import com.example.backend.security.UserPrincipal;
 import com.example.backend.service.RankingService;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -39,5 +42,16 @@ public class RankingController {
             @Valid @RequestBody ScoreRequest request
     ) {
         return rankingService.submitScore(slug, principal.getId(), request.score());
+    }
+
+    /** ログインせずに名前を入れて登録する（認証不要） */
+    @PostMapping("/guest-scores")
+    public ScoreResponse submitGuestScore(
+            @PathVariable String slug,
+            @Valid @RequestBody GuestScoreRequest request,
+            HttpServletRequest httpRequest
+    ) {
+        return rankingService.submitGuestScore(
+                slug, request.guestId(), request.nickname(), request.score(), ClientIp.from(httpRequest));
     }
 }

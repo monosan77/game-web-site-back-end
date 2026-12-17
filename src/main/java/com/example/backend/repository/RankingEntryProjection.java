@@ -7,4 +7,6 @@ public interface RankingEntryProjection {
     String getIconUrl();
 
     Integer getBestScore();
+
+    Boolean getIsGuest();
 }
