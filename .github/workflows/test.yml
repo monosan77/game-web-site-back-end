@@ -77,6 +77,9 @@ jobs:
 
       - name: Build front-end
         run: npm run build
+        env:
+          # 深淵の墓標の E2E は確認用のキーを使う（front-end の CI と同じ。本番の deploy では渡さない）
+          NEXT_PUBLIC_ABYSS_DEBUG: "true"
 
       - name: E2E
         run: npm run e2e
