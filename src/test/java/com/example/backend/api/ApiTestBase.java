@@ -6,6 +6,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.example.backend.TestcontainersConfiguration;
 import com.example.backend.security.AuthCookies;
+import com.example.backend.service.AbyssGuard;
 import com.example.backend.service.LoginRateLimiter;
 import com.example.backend.service.ScoreGuard;
 import jakarta.servlet.http.Cookie;
@@ -56,14 +57,19 @@ abstract class ApiTestBase {
     @Autowired
     private ScoreGuard scoreGuard;
 
+    @Autowired
+    private AbyssGuard abyssGuard;
+
     /** テストごとに、ユーザーが操作した結果（ユーザー・スコア・お気に入りなど）を消して空の状態から始める */
     @BeforeEach
     void cleanDatabase() {
-        jdbcTemplate.execute("TRUNCATE users, refresh_tokens, favorites, scores, guests, play_histories CASCADE");
+        jdbcTemplate.execute("TRUNCATE users, refresh_tokens, favorites, scores, guests, play_histories, "
+                + "abyss_saves, abyss_graves, abyss_players CASCADE");
         jdbcTemplate.update("UPDATE contents SET play_count = 0, favorite_count = 0");
         // ログイン・登録の試行回数も数え直す
         loginRateLimiter.clear();
         scoreGuard.clear();
+        abyssGuard.clear();
     }
 
     /** ログイン済みユーザー。リクエストに Cookie を付けて使う */
