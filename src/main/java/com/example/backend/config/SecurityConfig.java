@@ -78,7 +78,12 @@ public class SecurityConfig {
                         .authenticationEntryPoint(jwtAuthenticationEntryPoint)
                         .accessDeniedHandler(jwtAccessDeniedHandler))
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers(HttpMethod.GET, "/api/v1/contents/**", "/api/v1/categories/**").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/v1/contents/**", "/api/v1/categories/**",
+                                "/api/v1/abyss/graves", "/api/v1/abyss/my-graves").permitAll()
+                        // 深淵の墓標の冒険者・墓標はログインと結びつけない（進み具合の保存 /api/v1/abyss/save はログインが必要）
+                        .requestMatchers(HttpMethod.PUT, "/api/v1/abyss/players/*").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/v1/abyss/graves", "/api/v1/abyss/graves/*/take")
+                        .permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/v1/auth/register", "/api/v1/auth/login",
                                 "/api/v1/auth/refresh", "/api/v1/auth/logout", "/api/v1/contents/*/plays",
                                 "/api/v1/contents/*/guest-scores")
