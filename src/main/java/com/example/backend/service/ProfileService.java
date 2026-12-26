@@ -96,7 +96,12 @@ public class ProfileService {
         }
         user.setNickname(nickname);
         // 空文字は未設定（null）として保存する
-        user.setBio(request.bio() == null || request.bio().isBlank() ? null : request.bio().strip());
+        String bio = request.bio() == null || request.bio().isBlank() ? null : request.bio().strip();
+        // 名前と同じく、前と同じ自己紹介のまま名前だけ変えるときは確かめない
+        if (bio != null && !bio.equals(user.getBio())) {
+            nicknamePolicy.checkBio(bio);
+        }
+        user.setBio(bio);
         userRepository.save(user);
     }
 }

@@ -9,6 +9,7 @@ import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.text.Normalizer;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -17,21 +18,25 @@ import org.springframework.core.io.ClassPathResource;
 import org.springframework.stereotype.Component;
 
 /**
- * ランキングなどで他の人に見える名前（ニックネーム・ゲストの名前）に、使えない言葉が入っていないかを確かめる
+ * ランキングなどで他の人に見える名前（ニックネーム・ゲストの名前）と自己紹介に、使えない言葉が入っていないかを確かめる
  * （doc-repo/03-api/api-design.md「名前に使えないもの」）。
  * <ul>
- *   <li>不適切な言葉（性的な言葉・悪口・差別の言葉など。nickname/ng-words.txt）</li>
+ *   <li>不適切な言葉（性的な言葉・排せつの言葉・悪口・差別の言葉など。nickname/ng-words.txt）</li>
  *   <li>運営・公式になりすます言葉（同じファイル）</li>
  *   <li>URL・メールアドレス・SNS のアカウント名・電話番号（宣伝や個人情報の書き込みを防ぐ）</li>
  *   <li>見えない文字・制御文字（名前を見えなくしたり、表示を崩したりできるため）</li>
  * </ul>
  * 言葉は、表記をそろえてから比べる（全角・半角、大文字・小文字、カタカナ・ひらがな、間に挟んだ空白・記号・伸ばし棒、
- * 数字や記号を英字に見立てた書き方）。どの言葉に当たったかは、言い換えて抜けられないよう利用者に伝えない。
+ * 数字や記号を英字に見立てた書き方）。
+ * 自己紹介は文章なので、不適切な言葉と見えない文字だけを確かめる（運営の言葉・URL などは調べない）。
+ * どの言葉に当たったかは、言い換えて抜けられないよう利用者に伝えない。
  */
 @Component
 public class NicknamePolicy {
 
     static final String REJECTED_MESSAGE = "この名前は使えません。別の名前にしてください";
+
+    static final String REJECTED_BIO_MESSAGE = "自己紹介に使えない言葉が入っています。書き直してください";
 
     private static final String WORDS_FILE = "nickname/ng-words.txt";
 
@@ -39,6 +44,8 @@ public class NicknamePolicy {
     private static final Pattern SEPARATORS = Pattern.compile("[\\p{Z}\\s\\p{P}\\p{S}ー〜\\x{200D}]+");
     // 名前を区切る文字（空白・句読点）。区切ったかたまりごとに、完全一致の言葉と比べる
     private static final Pattern WORD_BREAKS = Pattern.compile("[\\p{Z}\\s\\p{P}]+");
+    // 文章の切れ目（読点・句点・改行・かっこなど）。「うん、これ」のように、切れ目をまたいだ並びを言葉と間違えないように分ける
+    private static final Pattern SENTENCE_BREAKS = Pattern.compile("[、。，．,.!?;:\\r\\n「」『』()\\[\\]【】]+");
     // 英字のひとかたまり（単語）。英字以外で区切る
     private static final Pattern NON_LATIN = Pattern.compile("[^a-z]+");
 
@@ -49,8 +56,16 @@ public class NicknamePolicy {
     // 電話番号（数字が10個以上）
     private static final int MAX_DIGITS = 9;
 
+    // 💩 は記号として除かれ、言葉では見つからないため別に調べる
+    private static final int POOP_EMOJI = 0x1F4A9;
+
     private final List<String> containedWords = new ArrayList<>();
     private final Set<String> exactWords = new HashSet<>();
+    // 自己紹介で調べる言葉（上の2つから、文章では普通に使う言葉を除いたもの）
+    private final List<String> bioContainedWords = new ArrayList<>();
+    private final Set<String> bioExactWords = new HashSet<>();
+    // 使えない言葉を一部に含むが、使ってよい言葉
+    private final List<String> allowedWords = new ArrayList<>();
 
     public NicknamePolicy() {
         try (BufferedReader reader = new BufferedReader(new InputStreamReader(
@@ -61,10 +76,17 @@ public class NicknamePolicy {
                 if (word.isEmpty() || word.startsWith("#")) {
                     continue;
                 }
-                if (word.startsWith("=")) {
-                    exactWords.add(compact(word.substring(1)));
-                } else {
-                    containedWords.add(compact(word));
+                if (word.startsWith("-")) {
+                    allowedWords.add(compact(word));
+                    continue;
+                }
+                boolean nameOnly = word.startsWith("~");
+                String rest = nameOnly ? word.substring(1) : word;
+                boolean exact = rest.startsWith("=");
+                String compacted = compact(rest);
+                (exact ? exactWords : containedWords).add(compacted);
+                if (!nameOnly) {
+                    (exact ? bioExactWords : bioContainedWords).add(compacted);
                 }
             }
         } catch (IOException e) {
@@ -79,8 +101,39 @@ public class NicknamePolicy {
         }
     }
 
+    /** 使えない自己紹介なら 400（INVALID_INPUT） */
+    public void checkBio(String bio) {
+        if (!isAllowedBio(bio)) {
+            throw new BusinessException(ErrorCode.INVALID_INPUT, REJECTED_BIO_MESSAGE);
+        }
+    }
+
+    boolean isAllowedBio(String bio) {
+        // 改行とタブは文章で普通に使う
+        if (bio.codePoints().anyMatch(cp -> cp == POOP_EMOJI
+                || (isInvisible(cp) && cp != '\n' && cp != '\r' && cp != '\t'))) {
+            return false;
+        }
+        for (String sentence : SENTENCE_BREAKS.split(unify(bio))) {
+            String compacted = compact(sentence);
+            // 英字の言葉は単語の中だけで探す（空白を除いてつなぐと、「happen is」などを間違えて弾くため）
+            String[] latinWords = NON_LATIN.split(deLeet(sentence));
+            for (String word : bioContainedWords) {
+                if (isLatin(word)
+                        ? Arrays.stream(latinWords).anyMatch(latin -> latin.contains(word))
+                        : containsWord(compacted, word)) {
+                    return false;
+                }
+            }
+            if (bioExactWords.contains(compacted) || hasExactWord(sentence, bioExactWords)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
     boolean isAllowed(String name) {
-        if (name.codePoints().anyMatch(NicknamePolicy::isInvisible)) {
+        if (name.codePoints().anyMatch(cp -> cp == POOP_EMOJI || isInvisible(cp))) {
             return false;
         }
         String normalized = Normalizer.normalize(name, Normalizer.Form.NFKC).toLowerCase();
@@ -95,22 +148,50 @@ public class NicknamePolicy {
             // 記号だけの名前は、言葉では確かめられないためそのまま使える
             return true;
         }
-        if (exactWords.contains(compacted) || containedWords.stream().anyMatch(compacted::contains)) {
+        if (exactWords.contains(compacted) || containedWords.stream().anyMatch(word -> containsWord(compacted, word))) {
             return false;
         }
-        // 空白・記号で区切ったかたまりと、英字の単語のどれかが、完全一致の言葉と同じなら使えない
-        String unified = unify(name);
+        return !hasExactWord(unify(name), exactWords);
+    }
+
+    /** 空白・記号で区切ったかたまりと、英字の単語のどれかが、完全一致の言葉と同じか（unified は unify したもの） */
+    private static boolean hasExactWord(String unified, Set<String> words) {
         for (String part : WORD_BREAKS.split(unified)) {
-            if (exactWords.contains(compact(part))) {
-                return false;
+            if (words.contains(compact(part))) {
+                return true;
             }
         }
         for (String word : NON_LATIN.split(deLeet(unified))) {
-            if (exactWords.contains(word)) {
-                return false;
+            if (words.contains(word)) {
+                return true;
             }
         }
-        return true;
+        return false;
+    }
+
+    /** text に word が含まれるか。使ってよい言葉（「うんちく」など）の中に収まっている分は数えない */
+    private boolean containsWord(String text, String word) {
+        for (int at = text.indexOf(word); at >= 0; at = text.indexOf(word, at + 1)) {
+            if (!isInsideAllowedWord(text, at, at + word.length())) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private boolean isInsideAllowedWord(String text, int start, int end) {
+        for (String allowed : allowedWords) {
+            for (int from = Math.max(0, end - allowed.length()); from <= start; from++) {
+                if (text.startsWith(allowed, from)) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    private static boolean isLatin(String word) {
+        return word.chars().allMatch(c -> c >= 'a' && c <= 'z');
     }
 
     /** 表記をそろえ、空白・記号を除く（比べるときの形） */

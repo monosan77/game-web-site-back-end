@@ -92,6 +92,14 @@ class FavoriteAndProfileApiTest extends ApiTestBase {
                 .andExpect(jsonPath("$.message").value("この名前は使えません。別の名前にしてください"));
         mockMvc.perform(get("/api/v1/profile").cookie(user.cookies()))
                 .andExpect(jsonPath("$.nickname").value("変更後"));
+        updateProfile(user, "うんち", "よろしく").andExpect(status().isBadRequest());
+
+        // 使えない言葉の入った自己紹介にも変えられない（名前もそのまま）
+        updateProfile(user, "別の名前", "うんちが好き").andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("自己紹介に使えない言葉が入っています。書き直してください"));
+        mockMvc.perform(get("/api/v1/profile").cookie(user.cookies()))
+                .andExpect(jsonPath("$.nickname").value("変更後"))
+                .andExpect(jsonPath("$.bio").doesNotExist());
     }
 
     @Test
