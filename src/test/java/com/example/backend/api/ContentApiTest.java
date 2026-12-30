@@ -61,7 +61,11 @@ class ContentApiTest extends ApiTestBase {
                 .andExpect(jsonPath("$.faq[0].answer").isNotEmpty())
                 .andExpect(jsonPath("$.updatedAt").isNotEmpty());
 
-        mockMvc.perform(get("/api/v1/contents/{slug}", GAME_SLUG))
+        // よくある質問は少しずつ足していくため、slug を決めずに、まだないものを探す
+        String slugWithoutFaq = jdbcTemplate.queryForObject(
+                "SELECT slug FROM contents WHERE faq IS NULL AND published_at IS NOT NULL ORDER BY slug LIMIT 1",
+                String.class);
+        mockMvc.perform(get("/api/v1/contents/{slug}", slugWithoutFaq))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.faq.length()").value(0));
     }
