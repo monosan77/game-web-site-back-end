@@ -13,6 +13,8 @@ SELECT c.id, v.priority, TIMESTAMPTZ '2026-12-01 00:00:00+09'
 FROM (VALUES
     -- バナー向き（かわいい絵で目立ち、気軽に遊べる）
     ('marutto-merge', 50),
+    -- オリジナルの大作（ホームのヒーローにも出している）
+    ('outpost-defense', 45),
     -- 誰でも知っている定番
     ('solitaire', 40),
     ('number-place', 30),
